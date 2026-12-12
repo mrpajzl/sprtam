@@ -740,6 +740,8 @@ body:has(.tabbar) .toast { bottom: calc(env(safe-area-inset-bottom) + 100px); }
 .report-body { position: relative; max-width: 520px; margin: max(12px, calc(env(safe-area-inset-top) + 12px)) auto; padding: 22px 18px 20px; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line), 0 18px 40px rgb(0 0 0 / 0.18); animation: up 0.28s var(--ease); width: calc(100% - 24px); }
 @media (min-height: 640px) { .report-body { margin-top: max(48px, 12vh); } }
 .report-body form, .report-done { display: grid; gap: 14px; }
+.report-community { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); line-height: 1.45; text-wrap: pretty; }
+.report-community a { font-weight: 800; color: var(--accent-ink); }
 .report-body h2 { font-size: 1.3rem; font-weight: 900; padding-right: 44px; }
 .report-x { position: absolute; top: 12px; right: 10px; }
 .report-what { padding: 10px 12px; border-radius: var(--r-s); background: var(--bg); font-weight: 700; line-height: 1.4; max-height: 7.5em; overflow: auto; }

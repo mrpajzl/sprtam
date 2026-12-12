@@ -32,6 +32,7 @@ export function About() {
         <p>{ABOUT.join.lead}</p>
         <ul>{ABOUT.join.items.map((x) => <li key={x}><Inline text={x} /></li>)}</ul>
         <a class="btn block" href={ABOUT.join.form.href} target="_blank" rel="noopener">{ABOUT.join.form.label}</a>
+        <a class="btn ghost block" href={ABOUT.join.community.href} target="_blank" rel="noopener">{ABOUT.join.community.label}</a>
         <a class="btn ghost block" href={`mailto:${ABOUT.join.email}`}>Napiš na {ABOUT.join.email}</a>
       </section>
     </div>

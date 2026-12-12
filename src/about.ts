@@ -3,6 +3,14 @@
 
 import { CONTENT_AUTHOR, JOIN_URL, MODERATORS_URL } from './content/verified'
 
+// The community on Discord (server Šprtám.cz). A permanent invite to #vítej; Discord itself asks for 13+, so every
+// link says so. Linked from /o-aplikaci, Já and the thank-you after a report – a plain link, nothing is tracked.
+export const COMMUNITY = {
+  href: 'https://discord.gg/X7FwseUtP2',
+  label: 'Komunita na Discordu',
+  hint: 'otázky, nápady, chyby · od 13 let',
+}
+
 export const ABOUT = {
   title: 'O aplikaci',
   description: 'Co je Šprtám a jak funguje: vysvětlení, procvičování a doporučení, co zopakovat. Zdarma, bez účtů, bez reklam a bez sledování.',
@@ -54,8 +62,10 @@ export const ABOUT = {
       '**Pomoz s kvalitou obsahu.** Vidíš chybu, nebo víš, jak něco vysvětlit líp?',
       '**Máš pro Šprtám využití**, ale potřebuješ, aby fungoval trochu jinak?',
       '**Zajímá tě víc?** Chceš projekt podpořit?',
+      '**Pokecej s námi na Discordu.** Ptej se na učivo, posílej nápady a hlas chyby. Discord je od 13 let.',
     ],
     email: 'info@sprtam.cz',
     form: { label: 'Chci kontrolovat učivo', href: JOIN_URL },
+    community: { label: 'Přidej se na Discord', href: COMMUNITY.href },
   },
 }

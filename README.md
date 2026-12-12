@@ -64,6 +64,8 @@ Podrobně: **[Jak Šprtám funguje](docs/JAK-TO-FUNGUJE.md)**
 
 Ať už jde o chybu v učivu, nebo v aplikaci, založte prosím **[issue](https://github.com/mrpajzl/sprtam/issues/new/choose)**. U chyby v učivu pomůže odkaz na téma, znění otázky a jak by to mělo být správně. Chybu v otázce nahlásíte i přímo v aplikaci.
 
+Zeptat se, poradit nebo jen pokecat můžete na **[Discordu Šprtám.cz](https://discord.gg/X7FwseUtP2)** (Discord je od 13 let).
+
 Chcete pomoct s kódem nebo s učivem? Postup je v **[CONTRIBUTING.md](CONTRIBUTING.md)**. Bezpečnostní chyby hlaste soukromě podle **[SECURITY.md](SECURITY.md)**.
 
 ## Vývoj

@@ -11,6 +11,7 @@ import { Bar } from '../ui/Bar'
 import { OborGlyph, SubjectGlyph } from '../ui/glyphs'
 import { OptionIcon, Select, type SelectOption } from '../ui/Select'
 import { IArrow, ICheck, IChevron, IUser } from '../ui/icons'
+import { COMMUNITY } from '../about'
 import { MeKeys } from './Me'
 import { switchProfile, useProfiles } from '../profiles'
 
@@ -156,9 +157,14 @@ function MeSheet({ onClose }: { onClose: () => void }) {
         )}
         <h2 class="label next-label">Moje věci</h2>
         <MeKeys />
-        <Link class="row sheet-more" href="/o-aplikaci">
-          <span class="txt"><b>Co je Šprtám?</b><small>jak funguje a co o tobě (ne)ví</small></span><IArrow />
-        </Link>
+        <div class="list sheet-more">
+          <Link class="row" href="/o-aplikaci">
+            <span class="txt"><b>Co je Šprtám?</b><small>jak funguje a co o tobě (ne)ví</small></span><IArrow />
+          </Link>
+          <a class="row" href={COMMUNITY.href} target="_blank" rel="noopener">
+            <span class="txt"><b>{COMMUNITY.label}</b><small>{COMMUNITY.hint}</small></span><IArrow />
+          </a>
+        </div>
         <button class="btn block school-done" onClick={close}>Hotovo</button>
       </div>
     </dialog>
