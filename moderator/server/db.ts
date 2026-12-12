@@ -338,6 +338,10 @@ const MIGRATIONS: string[] = [
   CREATE INDEX saved_replies_user ON saved_replies(user_id, kind);
   CREATE INDEX reviews_user ON reviews(user_id);
   `,
+  // 8: what the pupil answered to a reported question and how the app judged it (JSON { given, correct, mode }, or '').
+  `
+  ALTER TABLE reports ADD COLUMN answer TEXT NOT NULL DEFAULT '';
+  `,
 ]
 
 const before = Number((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version)

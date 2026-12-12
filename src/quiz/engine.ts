@@ -102,14 +102,55 @@ export function reviewItems(ids: string[], topics: { key: string; t: Topic }[], 
   return shuffle(ids.flatMap((id) => by.get(id) ?? []).slice(0, count))
 }
 
-const norm = (s: string) => s.toLowerCase().normalize('NFC').replace(/[\s.]+$/g, '').replace(/\s+/g, ' ').replace(/\s*([/:,·+−-])\s*/g, '$1').replace(/[’`]/g, "'").trim()
-const asNum = (s: string) => { const t = s.trim().replace(/\s/g, '').replace(',', '.').replace('−', '-'); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null }
+const norm = (s: string) => s.toLowerCase().normalize('NFC').replace(/[\s.]+$/g, '').replace(/\s+/g, ' ').replace(/\s*([/:,·+−?!;-])\s*/g, '$1').replace(/[’`]/g, "'").trim()
+const asNum = (s: string) => { const t = s.trim().replace(/\s/g, '').replace(',', '.').replace('−', '-').replace(/^\+(?=\d)/, ''); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null }
 
 const bare = (s: string) => norm(s).normalize('NFD').replace(/\p{M}/gu, '')
 
-/** `strict` = diacritics matter (Czech spelling); elsewhere „Premyslovci“ counts as „Přemyslovci“. */
-export function checkInput(given: string, accepted: string[], strict = true): boolean {
-  const gn = asNum(given)
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const END = String.raw`(?=$|[^\p{L}\p{N}/])`
+
+/** The question asks for the answer in this unit: „na m/s“, „v %“, „ve V“, „kolik km“, „(v cm)“, „… ohmy. Ω =“. A unit
+ * the question only starts from („Převeď 2 km na m“, „5 m = ___ cm“) does not count, so „2000 km“ stays wrong. */
+function asksUnit(q: string, unit: string): boolean {
+  if (unit === '%') return /kolik procent|v procentech|(^|\s)v %|\(%\)|% =/u.test(q)
+  const u = escape(unit)
+  return new RegExp(`(^|[^\\p{L}])(na|v|ve|kolik)\\s+${u}${END}|(^|[\\p{L}.:;?!)]\\s+|[(\\[]\\s*)${u}\\s*=|[(\\[]\\s*(v\\s+)?${u}\\s*[)\\]]`, 'u').test(q)
+}
+
+const OP_BEFORE = /[\d+\-−*·/=<>^(]/u, OP_AFTER = /[+\-−*·/=<>^)²³]/u
+/** The question asks for this unknown: „… x =“, „Kolik je y?“, „Urči a.“, or it is the only unknown in a formula („2x = 10“). */
+function asksUnknown(q: string, v: string): boolean {
+  const e = escape(v)
+  if (new RegExp(`(^|[^\\p{L}])${e}\\s*=\\s*\\??$`, 'u').test(q)) return true
+  if (new RegExp(`(kolik je|kolik se rovná|urči|vypočítej|vypočti|najdi|hodnota|hodnotu)\\s+${e}${END}`, 'u').test(q)) return true
+  if (v.length !== 1) return false
+  const unknowns = new Set<string>()
+  for (const m of q.matchAll(/(?<!\p{L})\p{L}(?!\p{L})/gu)) {
+    const before = q.slice(0, m.index).trimEnd().at(-1) ?? '', after = q.slice(m.index! + 1).trimStart()[0] ?? ''
+    if (OP_BEFORE.test(before) || OP_AFTER.test(after)) unknowns.add(m[0])
+  }
+  return unknowns.size === 1 && unknowns.has(v)
+}
+
+/** A number with what the pupil wrote around it, when the question asks for it that way: „25 m/s“ for „Převeď
+ * 90 km/h na m/s.“, „96 %“ for „Účinnost v % =“, „x = 5“ for „Řeš: 2x = 10“. The number alone, or null. */
+function numberIn(given: string, q: string): number | null {
+  let t = given.trim()
+  const v = t.match(/^(\p{L}[\p{L}\d₀-₉]{0,3})\s*=\s*(.+)$/u)
+  if (v) { if (!asksUnknown(q, norm(v[1]))) return null; t = v[2] }
+  const n = asNum(t)
+  if (n !== null) return n
+  const u = t.match(/^([−+-]?\d[\d\s]*(?:[,.]\d+)?)\s*([^\d\s][^\d]{0,11})$/u)
+  return u && asksUnit(q, norm(u[2])) ? asNum(u[1]) : null
+}
+
+/**
+ * `strict` = diacritics matter (Czech spelling); elsewhere „Premyslovci“ counts as „Přemyslovci“. `question` = its
+ * text: a number answer may then come with the unit or the unknown the question asks for („25 m/s“, „x = 5“).
+ */
+export function checkInput(given: string, accepted: string[], strict = true, question = ''): boolean {
+  const gn = asNum(given) ?? (question ? numberIn(given, norm(question)) : null)
   return accepted.some((a) => {
     const an = asNum(a)
     if (gn !== null && an !== null) return Math.abs(gn - an) < 1e-9

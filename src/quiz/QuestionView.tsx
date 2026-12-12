@@ -9,13 +9,14 @@ import { WidgetQuestion } from '../widgets/view'
 const shuffle = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1])
 
 /**
- * One question. Calls `onAnswer(correct, hinted)` exactly once.
+ * One question. Calls `onAnswer(correct, hinted, given)` exactly once; `given` is the answer as text (what was typed,
+ * the option tapped, the order arranged), so a report of the question can say what the pupil answered.
  * `reveal` = colour the options right/wrong after answering. `hints` = the question's hints may be opened (not in exams).
  */
-export function QuestionView({ q, reveal, strict = true, hints = false, onAnswer }: { q: Question; reveal: boolean; strict?: boolean; hints?: boolean; onAnswer: (ok: boolean, hinted: boolean) => void }) {
+export function QuestionView({ q, reveal, strict = true, hints = false, onAnswer }: { q: Question; reveal: boolean; strict?: boolean; hints?: boolean; onAnswer: (ok: boolean, hinted: boolean, given: string) => void }) {
   const [done, setDone] = useState(false)
   const [shown, setShown] = useState(0)
-  const answer = (ok: boolean) => { if (done) return; setDone(true); onAnswer(ok, shown > 0) }
+  const answer = (ok: boolean, given: string) => { if (done) return; setDone(true); onAnswer(ok, shown > 0, given) }
   const list = hints && 'hints' in q ? q.hints ?? [] : []
   const gap = useMemo(() => (q.type === 'input' ? gapChoice(q, strict) : null), [q, strict])
   const [filled, setFilled] = useState<string | null>(null)
@@ -38,7 +39,7 @@ export function QuestionView({ q, reveal, strict = true, hints = false, onAnswer
       {q.type === 'choice' && <Choice q={q} done={done} reveal={reveal} answer={answer} />}
       {q.type === 'truefalse' && <TrueFalse q={q} done={done} reveal={reveal} answer={answer} />}
       {q.type === 'input' && (gap
-        ? <Pick options={gap.options} correct={gap.answer} done={done} reveal={reveal} answer={(i) => { setFilled(gap.options[reveal ? gap.answer : i]); answer(i === gap.answer) }} />
+        ? <Pick options={gap.options} correct={gap.answer} done={done} reveal={reveal} answer={(i) => { setFilled(gap.options[reveal ? gap.answer : i]); answer(i === gap.answer, gap.options[i]) }} />
         : <Input q={q} done={done} reveal={reveal} answer={answer} strict={strict} />)}
       {q.type === 'order' && <Order q={q} done={done} reveal={reveal} answer={answer} />}
       {q.type === 'match' && <Pair q={q} done={done} answer={answer} />}
@@ -46,12 +47,12 @@ export function QuestionView({ q, reveal, strict = true, hints = false, onAnswer
   )
 }
 
-type P<T> = { q: T; done: boolean; reveal: boolean; answer: (ok: boolean) => void }
+type P<T> = { q: T; done: boolean; reveal: boolean; answer: (ok: boolean, given: string) => void }
 
 function Choice({ q, done, reveal, answer }: P<Extract<Question, { type: 'choice' }>>) {
   const order = useMemo(() => shuffle(q.options.map((_, i) => i)), [q])
   const [pick, setPick] = useState<number | null>(null)
-  const choose = (i: number) => { if (done) return; setPick(i); answer(i === q.answer) }
+  const choose = (i: number) => { if (done) return; setPick(i); answer(i === q.answer, q.options[i]) }
   useKeys((e) => { const n = digit(e); if (!n || n > order.length) return; choose(order[n - 1]); return true }, !done)
   return (
     <div class="opts">
@@ -66,7 +67,7 @@ function Choice({ q, done, reveal, answer }: P<Extract<Question, { type: 'choice
 function TrueFalse({ q, done, reveal, answer }: P<Extract<Question, { type: 'truefalse' }>>) {
   const [pick, setPick] = useState<boolean | null>(null)
   const cls = (v: boolean) => (!done ? '' : reveal ? (v === q.answer ? 'ok' : v === pick ? 'bad' : '') : v === pick ? 'sel' : '')
-  const choose = (v: boolean) => { if (done) return; setPick(v); answer(v === q.answer) }
+  const choose = (v: boolean) => { if (done) return; setPick(v); answer(v === q.answer, v ? 'Pravda' : 'Nepravda') }
   useKeys((e) => {
     const n = digit(e), k = e.key.toLowerCase()
     if (n === 1 || k === 'p') choose(true)
@@ -110,7 +111,7 @@ function Input({ q, done, reveal, answer, strict }: P<Extract<Question, { type: 
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => { ref.current?.focus({ preventScroll: true }) }, [q])
   const numeric = q.answers.every((a) => /^[−-]?[\d\s]+([,.]\d+)?$/.test(a))
-  const submit = (e?: Event) => { e?.preventDefault(); if (done || !v.trim()) return; const r = checkInput(v, q.answers, strict); setOk(r); answer(r) }
+  const submit = (e?: Event) => { e?.preventDefault(); if (done || !v.trim()) return; const r = checkInput(v, q.answers, strict, q.question); setOk(r); answer(r, v) }
   return (
     <form class="stack" onSubmit={submit}>
       <input ref={ref} class={`answer-input ${done && reveal ? (ok ? 'ok' : 'bad') : ''}`} value={v} onInput={(e) => setV(e.currentTarget.value)} disabled={done}
@@ -136,7 +137,7 @@ function Order({ q, done, reveal, answer }: P<Extract<Question, { type: 'order' 
           </div>
         ))}
       </div>
-      {!done && <button class="btn block" onClick={() => answer(list.every((x, i) => x === q.items[i]))}>Hotovo</button>}
+      {!done && <button class="btn block" onClick={() => answer(list.every((x, i) => x === q.items[i]), list.join(' → '))}>Hotovo</button>}
     </div>
   )
 }
@@ -153,7 +154,7 @@ function Pair({ q, done, answer }: Omit<P<Extract<Question, { type: 'match' }>>,
     if (l === null || done || used.has(i)) return
     if (q.pairs[i][1] === q.pairs[l][1]) {
       const m = new Set(matched).add(l); setMatched(m); setUsed(new Set(used).add(i)); setL(null)
-      if (m.size === q.pairs.length) answer(miss === 0)
+      if (m.size === q.pairs.length) answer(miss === 0, miss ? `spojeno, ${miss}× špatně` : 'spojeno bez chyby')
     } else { setMiss(miss + 1); setBad(i); setTimeout(() => setBad(null), 400) }
   }
   return (

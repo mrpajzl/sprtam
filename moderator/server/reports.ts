@@ -1,7 +1,8 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
-import { parseReport } from '../../server/report'
+import { parseReport, type ReportAnswer } from '../../server/report'
+import { answerText, checkInput, strictFor } from '../../src/quiz/engine'
 import { topicKey } from '../../src/content/docs'
-import type { TopicFile } from '../../src/content/types'
+import type { Question, TopicFile } from '../../src/content/types'
 import { bearer, type Session } from './auth'
 import { CONFIG, LIMITS, MINUTE } from './config'
 import { claimsBy, releaseClaims, type ClaimView } from './claims'
@@ -19,7 +20,7 @@ type Status = (typeof REPORT_STATUS)[number]
 interface ReportRow {
   id: string; topic: string; target_kind: 'question' | 'explanation'; target_index: number; target_text: string; reason: string; note: string; quote: string
   release: number | null; status: Status; created_at: number; decided_at: number | null; decided_by: string | null; decision_note: string | null
-  draft_id: string | null
+  draft_id: string | null; answer: string
 }
 
 const sha = (s: string) => createHash('sha256').update(s).digest()
@@ -38,16 +39,40 @@ export function createReport(req: Req, body: Record<string, unknown>) {
   const open = one<{ n: number }>("SELECT COUNT(*) AS n FROM reports WHERE status = 'open'")!.n
   if (open >= LIMITS.openReports) throw new HttpError(429, 'Otevřených hlášení je moc.', 'rate', { retryAfter: 3600 })
   const id = randomUUID()
-  run('INSERT INTO reports (id, topic, target_kind, target_index, target_text, reason, note, quote, release, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    id, r.topic, r.target.kind, r.target.index, r.target.text, r.reason, r.note, r.quote ?? '', r.release, Date.now())
+  run('INSERT INTO reports (id, topic, target_kind, target_index, target_text, reason, note, quote, answer, release, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    id, r.topic, r.target.kind, r.target.index, r.target.text, r.reason, r.note, r.quote ?? '', r.answer ? JSON.stringify(r.answer) : '', r.release, Date.now())
   audit('report.created', null, { report: id, topic: r.topic })
   return { id }
 }
 
-const title = (topic: string) => {
+const topicOf = (topic: string) => {
   const [g, s, id] = topic.split('/')
-  const t = getDoc(topicKey(g, s, id)) as TopicFile | undefined
-  return t ? { title: t.title, emoji: t.emoji } : { title: id, emoji: '' }
+  return getDoc(topicKey(g, s, id)) as TopicFile | undefined
+}
+const title = (topic: string) => {
+  const t = topicOf(topic)
+  return t ? { title: t.title, emoji: t.emoji } : { title: topic.split('/')[2], emoji: '' }
+}
+
+const answerOf = (json: string): ReportAnswer | null => {
+  if (!json) return null
+  try { return JSON.parse(json) as ReportAnswer } catch { return null }
+}
+
+/** The reported question as it is published now – only while it still says what the pupil saw (same text at that index). */
+function questionNow(r: Pick<ReportRow, 'topic' | 'target_kind' | 'target_index' | 'target_text'>): Question | undefined {
+  if (r.target_kind !== 'question') return undefined
+  const q = topicOf(r.topic)?.questions[r.target_index]
+  return q && q.question.trim().slice(0, 1000) === r.target_text ? q : undefined
+}
+
+/** What the published question accepts now, and – for a typed answer – whether the pupil's answer would pass today. */
+function expectedOf(r: ReportRow, answer: ReportAnswer | null) {
+  const q = questionNow(r)
+  if (!q) return null
+  const accepted = q.type === 'input' ? q.answers : [answerText(q)]
+  const passesNow = q.type === 'input' && answer ? checkInput(answer.given, q.answers, strictFor(r.topic), q.question) : null
+  return { type: q.type, accepted, passesNow }
 }
 
 export interface ReportFilter { status: string; grade: string | null; subject: string | null; topic: string | null }
@@ -65,9 +90,11 @@ function where(f: Omit<ReportFilter, 'status'>) {
 interface FixRow { draft_status: string | null; draft_author: string | null; draft_author_name: string | null }
 
 function viewOf(r: ReportRow & FixRow & { decider: string | null }, claims: Map<string, ClaimView>) {
+  const answer = answerOf(r.answer)
   const fixing = r.draft_id && (r.draft_status === 'draft' || r.draft_status === 'review')
   return {
     id: r.id, topic: r.topic, ...title(r.topic), target: { kind: r.target_kind, index: r.target_index, text: r.target_text }, reason: r.reason, note: r.note, quote: r.quote,
+    answer, expected: r.status === 'open' ? expectedOf(r, answer) : null,
     release: r.release, status: r.status, createdAt: r.created_at, decidedAt: r.decided_at, decidedBy: r.decider, decisionNote: r.decision_note,
     fix: fixing ? { draft: r.draft_id!, status: r.draft_status!, author: { id: r.draft_author!, name: r.draft_author_name ?? '?' } } : null,
     claim: r.status === 'open' ? claims.get(r.id) ?? null : null,

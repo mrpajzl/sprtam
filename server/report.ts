@@ -1,7 +1,22 @@
 // An error report from a pupil (button „Nahlásit chybu“ in the app): what was reported and why, nothing about
-// who or from where. Checked by the server of sprtam.cz before it forwards it, and again by the content service.
+// who or from where. With a question also the pupil's answer to it and how the app judged it, so moderators see
+// why it looked wrong. Checked by the server of sprtam.cz before it forwards it, and again by the content service.
 
 export const QUOTE_MAX = 300
+export const GIVEN_MAX = 300
+
+/** Where the pupil answered: a mode of a round (src/quiz/engine.ts ModeId). */
+const MODE = /^[a-z]{2,16}$/
+
+/** What the pupil answered before reporting a question, and how the app judged it. */
+export interface ReportAnswer {
+  /** The answer as the pupil gave it: typed text, the option tapped, the order arranged. */
+  given: string
+  /** Whether the app counted it as right. */
+  correct: boolean
+  /** The mode of the round (kviz, pisemka, test…). */
+  mode: string
+}
 
 export const REPORT_REASONS = ['wrong', 'unclear', 'typo', 'other'] as const
 export type ReportReason = (typeof REPORT_REASONS)[number]
@@ -16,6 +31,8 @@ export interface Report {
   quote?: string
   /** The content release the pupil saw. */
   release: number
+  /** The pupil's answer to the reported question, when they answered it in this round. */
+  answer?: ReportAnswer
 }
 
 const TOPIC = /^[a-z0-9]+\/[a-z]+\/[a-z0-9]+(-[a-z0-9]+)*$/
@@ -33,6 +50,14 @@ export function parseReport(v: unknown): Report | string {
   if (b.note !== undefined && typeof b.note !== 'string') return 'Neplatná poznámka.'
   if (b.quote !== undefined && typeof b.quote !== 'string') return 'Neplatný označený text.'
   if (!Number.isInteger(b.release) || (b.release as number) < 0) return 'Neznámé vydání učiva.'
+  let answer: ReportAnswer | undefined
+  if (b.answer !== undefined) {
+    const a = b.answer as Record<string, unknown> | null
+    if (!a || typeof a !== 'object' || t.kind !== 'question' || typeof a.given !== 'string' || typeof a.correct !== 'boolean'
+      || typeof a.mode !== 'string' || !MODE.test(a.mode)) return 'Neplatná odpověď.'
+    const given = a.given.replace(/\s+/g, ' ').trim().slice(0, GIVEN_MAX)
+    if (given) answer = { given, correct: a.correct, mode: a.mode }
+  }
   const quote = ((b.quote as string | undefined) ?? '').replace(/\s+/g, ' ').trim().slice(0, QUOTE_MAX)
   return {
     topic: b.topic,
@@ -41,5 +66,6 @@ export function parseReport(v: unknown): Report | string {
     note: ((b.note as string | undefined) ?? '').trim().slice(0, 500),
     ...(quote && { quote }),
     release: b.release as number,
+    ...(answer && { answer }),
   }
 }
