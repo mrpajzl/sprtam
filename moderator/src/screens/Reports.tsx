@@ -19,12 +19,18 @@ import { gradeOptions, subjectOptions } from '../ui/filters'
 type Status = 'open' | 'fixed' | 'dismissed'
 export interface ReportView {
   id: string; topic: string; title: string; emoji: string; target: { kind: 'question' | 'explanation'; index: number; text: string }
-  reason: string; note: string; quote: string; release: number | null; status: Status; createdAt: number; decidedAt: number | null; decidedBy: string | null; decisionNote: string | null
+  reason: string; note: string; quote: string
+  /** What the pupil answered to the question and how the app judged it (reports from before 2026-12 have none). */
+  answer: { given: string; correct: boolean; mode: string } | null
+  /** What the question accepts now (open reports, while the question still reads the same); `passesNow` = the pupil's typed answer would pass today. */
+  expected: { type: string; accepted: string[]; passesNow: boolean | null } | null
+  release: number | null; status: Status; createdAt: number; decidedAt: number | null; decidedBy: string | null; decisionNote: string | null
   /** The open draft it is being fixed in ("Opravit"). */
   fix: { draft: string; status: 'draft' | 'review'; author: { id: string; name: string } } | null
   claim: { userId: string; name: string; until: number } | null
 }
 
+const MODE: Record<string, string> = { kviz: 'Rychlý kvíz', opakovani: 'Opakování', pisemka: 'Písemka', zkouseni: 'Zkoušení', test: 'Test', mix: 'Mix', chyby: 'Sešit chyb', dnes: 'Dnešní opakování', simulace: 'Simulace přijímaček' }
 const REASON: Record<string, string> = { wrong: 'Špatná odpověď nebo chyba', unclear: 'Nejasné zadání', typo: 'Překlep', other: 'Jiné' }
 const TABS = [{ id: 'open', name: 'Otevřená', slug: '' }, { id: 'closed', name: 'Vyřízená', slug: 'vyrizena' }] as const
 type Tab = (typeof TABS)[number]['id']
@@ -172,9 +178,18 @@ export function Reports({ me }: { me: Me }) {
                     <b>{r.target.kind === 'question' ? `Otázka ${r.target.index + 1}: ` : 'Vysvětlení '}</b>
                     {r.target.kind === 'question' ? <Inline text={r.target.text} /> : `„${r.target.text}“`}
                   </p>
-                  {gr.all.map((x) => (x.quote || x.note || gr.all.length > 1) && (
+                  {r.expected && (
+                    <p class="rq-more"><b>{r.expected.type === 'input' ? (r.expected.accepted.length > 1 ? 'Appka uznává:' : 'Appka uznává jen:') : 'Správná odpověď:'}</b>{' '}
+                      {r.expected.accepted.map((a, k) => <code key={k} class="rq-code">{a}</code>)}</p>
+                  )}
+                  {gr.all.map((x) => (x.quote || x.note || x.answer || gr.all.length > 1) && (
                     <div key={x.id} class="rq-pupil">
                       {gr.all.length > 1 && <small class="fine">{REASON[x.reason] ?? x.reason} · {ago(x.createdAt)}</small>}
+                      {x.answer && (
+                        <p class="rq-more"><b>Odpověď žáka:</b> <code class={`rq-code ${x.answer.correct ? 'ok' : 'bad'}`}>{x.answer.given}</code>{' '}
+                          <small class="fine">{x.answer.correct ? 'uznaná' : 'neuznaná'} · {MODE[x.answer.mode] ?? x.answer.mode}
+                            {x.expected?.passesNow === true && !x.answer.correct && ' · s dnešním obsahem už projde'}</small></p>
+                      )}
                       {x.quote && <p class="rq-more"><b>Označený text:</b> <mark class="rq-quote">„{x.quote}“</mark></p>}
                       {x.note && <p class="rq-more"><b>Poznámka žáka:</b> {x.note}</p>}
                     </div>

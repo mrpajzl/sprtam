@@ -429,6 +429,24 @@ try {
   check(await eva.page.locator('.report').first().waitFor({ timeout: 5000 }).then(() => true, () => false) && await eva.page.locator('.report').count() === 1 && (await eva.page.locator('.top .tabs').textContent()).includes('Hlášení · 1'), 'the reports screen lists the open ones, the tab counts them')
   await eva.page.goto(`${BASE}/ucivo/z5/matematika/velka-cisla`)
   check(await eva.page.getByText('1 otevřené hlášení').waitFor({ timeout: 5000 }).then(() => true, () => false), 'the topic shows its open reports')
+  {
+    // The pupil's answer travels with the report; moderators see it next to what the question accepts now.
+    const doc = (await eva.api('GET', '/api/content/topic/z7/cestina/slovesny-rod')).body
+    const qs = (doc.topic ?? doc).questions ?? []
+    const at = qs.findIndex((q) => q.type === 'input')
+    if (at >= 0) {
+      const q = qs[at]
+      const sent = await report({ ...rp, topic: 'z7/cestina/slovesny-rod', target: { kind: 'question', index: at, text: q.question }, answer: { given: `${q.answers[0]} navíc`, correct: false, mode: 'pisemka' } })
+      const back = (await eva.api('GET', '/api/reports?topic=z7/cestina/slovesny-rod')).body.find((r) => r.answer?.mode === 'pisemka')
+      check(sent.status === 200 && back?.answer?.given === `${q.answers[0]} navíc` && back.answer.correct === false && back.expected?.type === 'input'
+        && back.expected.accepted.join() === q.answers.join() && back.expected.passesNow === false, "moderators see the pupil's answer and what the question accepts now")
+      await eva.page.goto(`${BASE}/hlaseni?tema=z7/cestina/slovesny-rod`)
+      const card = eva.page.locator('.report', { hasText: 'Odpověď žáka' })
+      check(await card.waitFor({ timeout: 5000 }).then(() => true, () => false) && (await card.textContent()).includes(`${q.answers[0]} navíc`) && (await card.textContent()).includes('Appka uznává')
+        && (await card.textContent()).includes('Písemka'), "the report card shows the pupil's answer, the mode and the accepted answers")
+      if (back) await eva.api('PATCH', `/api/reports/${back.id}`, { status: 'dismissed' })
+    } else check(false, 'the test topic has a typed question')
+  }
 
   // ——— Backups ———
   const bk = await fetch(`${BASE}/api/internal/backup`, { headers: { Authorization: `Bearer ${BACKUP}` } })

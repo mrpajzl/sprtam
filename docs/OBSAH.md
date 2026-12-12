@@ -95,6 +95,7 @@ POST /api/report
   "reason": "wrong" | "unclear" | "typo" | "other",
   "note": "nepovinná poznámka, nejvýš 500 znaků",
   "quote": "označený text",                                               // jen při hlášení z označení; nejvýš 300 znaků
+  "answer": { "given": "co žák odpověděl", "correct": false, "mode": "kviz" }, // jen u otázky, na kterou v tomto kole odpověděl; nejvýš 300 znaků
   "release": 12 }                                                         // vydání, které žák viděl
 ```
 

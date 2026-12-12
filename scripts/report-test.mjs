@@ -45,6 +45,13 @@ try {
   const q = await send({ ...ok, quote: ` 1/2 +\n  1/4 ${'x'.repeat(400)}` }, base, { 'CF-Connecting-IP': '203.0.113.6' })
   const quoted = (await (await fetch(`http://localhost:${stubPort}/stub/reports`)).json()).at(-1)?.body
   check(q.status === 204 && quoted?.quote?.startsWith('1/2 + 1/4 x') && quoted.quote.length === 300, 'the marked words travel along, tidied and capped at 300 characters')
+  const ans = await send({ ...ok, answer: { given: '  1/2   + 1/4\n= 3/4 ' + 'y'.repeat(400), correct: false, mode: 'kviz' } }, base, { 'CF-Connecting-IP': '203.0.113.5' })
+  const answered = (await (await fetch(`http://localhost:${stubPort}/stub/reports`)).json()).at(-1)?.body
+  check(ans.status === 204 && answered?.answer?.given.startsWith('1/2 + 1/4 = 3/4 y') && answered.answer.given.length === 300 && answered.answer.correct === false && answered.answer.mode === 'kviz',
+    "the pupil's answer and how it was judged travel along, tidied and capped at 300 characters")
+  check((await send({ ...ok, answer: { given: 'x', correct: 'no', mode: 'kviz' } }, base, { 'CF-Connecting-IP': '203.0.113.8' })).status === 400
+    && (await send({ ...ok, answer: { given: 'x', correct: true, mode: 'Kvíz!' } }, base, { 'CF-Connecting-IP': '203.0.113.8' })).status === 400
+    && (await send({ ...ok, target: { kind: 'explanation', index: 0, text: 'a' }, answer: { given: 'x', correct: true, mode: 'kviz' } }, base, { 'CF-Connecting-IP': '203.0.113.8' })).status === 400, 'a malformed answer is refused, and explanations have none')
   check((await send({ ...ok, quote: 42 }, base, { 'CF-Connecting-IP': '203.0.113.8' })).status === 400, 'marked words must be text')
   check((await send({ ...ok, topic: 'z5/matematika/neexistuje' }, base, { 'CF-Connecting-IP': '203.0.113.8' })).status === 400, 'an unknown topic is refused')
   check((await send({ ...ok, reason: 'spam' }, base, { 'CF-Connecting-IP': '203.0.113.8' })).status === 400, 'an unknown reason is refused')

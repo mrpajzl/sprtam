@@ -11,10 +11,14 @@ import { IClose, ICheck, IX } from '../ui/icons'
 import { QrButton } from '../ui/QrShare'
 import { Mascot } from '../ui/Mascot'
 import { Inline } from '../ui/Inline'
-import { questionTarget, Reportable, ReportButton } from '../ui/Report'
+import { questionTarget, Reportable, ReportButton, type ReportAnswer } from '../ui/Report'
 import { digit, onControl, useKeys } from '../ui/keys'
 
-interface Answer { item: Item; ok: boolean; hint: boolean }
+/** `given` = the answer as text, for a report of the question (not kept when a round is saved). */
+interface Answer { item: Item; ok: boolean; hint: boolean; given?: string }
+
+/** The pupil's answer as a report sends it along. */
+const reported = (a: Answer | undefined, mode: ModeId): ReportAnswer | undefined => (a?.given ? { given: a.given, correct: a.ok, mode } : undefined)
 
 /** A right answer after a hint counts half. */
 const points = (a: Answer) => (a.ok ? (a.hint ? 0.5 : 1) : 0)
@@ -115,10 +119,11 @@ export function Quiz({ mode, topics, pick, record = true, empty, label }: { mode
             <div class="mistakes">
               {wrong.map((a, k) => (
                 <div key={k} class="card">
-                  <Reportable topic={a.item.topic} target={questionTarget(a.item)}>
+                  <Reportable topic={a.item.topic} target={questionTarget(a.item)} answer={reported(a, mode)}>
                     <b><Inline text={a.item.q.question} /></b><span><Inline text={answerText(a.item.q)} /></span>
+                    {a.given && <small class="muted mistake-given">Tvoje odpověď: {a.given}</small>}
                   </Reportable>
-                  {a.item.index !== undefined && <ReportButton topic={a.item.topic} target={{ kind: 'question', index: a.item.index, text: a.item.q.question }} />}
+                  {a.item.index !== undefined && <ReportButton topic={a.item.topic} target={{ kind: 'question', index: a.item.index, text: a.item.q.question }} answer={reported(a, mode)} />}
                 </div>
               ))}
             </div>
@@ -129,14 +134,15 @@ export function Quiz({ mode, topics, pick, record = true, empty, label }: { mode
   }
 
   const item = queue[i]
-  const onAnswer = (ok: boolean, hint = false) => {
+  const onAnswer = (ok: boolean, hint = false, given = '') => {
     answered(item.id, ok, hint, !answers.some((a) => a.item === item))
-    setAnswers([...answers, { item, ok, hint }])
+    setAnswers([...answers, { item, ok, hint, given }])
     if (mode === 'opakovani' && !ok) setQueue([...queue, item])
     if (m.instant) setLast(ok)
     else setTimeout(next, 350)
   }
   const hint = answers.at(-1)?.hint ?? false
+  const lastAnswer = last !== null ? reported(answers.at(-1), mode) : undefined
 
   return (
     <div class="page" key={i}>
@@ -146,7 +152,7 @@ export function Quiz({ mode, topics, pick, record = true, empty, label }: { mode
         {mode === 'test' ? <Timer since={start} /> : <span class="timer">{i + 1}/{queue.length}</span>}
         <QrButton />
       </div>
-      <Reportable topic={item.topic} target={questionTarget(item)}>
+      <Reportable topic={item.topic} target={questionTarget(item)} answer={lastAnswer}>
         {mode === 'zkouseni' ? <Oral q={item.q} onAnswer={(ok) => { answered(undefined, ok, false, true); setAnswers([...answers, { item, ok, hint: false }]); next() }} />
           : <QuestionView q={item.q} reveal={m.instant} strict={strictFor(item.topic)} hints={m.instant} onAnswer={onAnswer} />}
       </Reportable>
@@ -155,12 +161,12 @@ export function Quiz({ mode, topics, pick, record = true, empty, label }: { mode
         <div class={`sheet ${last ? 'ok' : 'bad'}`}>
           <div>
             <div class="verdict">{last ? <ICheck /> : <IX />}{last ? 'Správně' : 'Špatně'}{last && hint && <small>s nápovědou</small>}</div>
-            <Reportable topic={item.topic} target={questionTarget(item)}>
+            <Reportable topic={item.topic} target={questionTarget(item)} answer={lastAnswer}>
             {!last && <div class="why"><b><Inline text={answerText(item.q)} /></b>{'explanation' in item.q && item.q.explanation ? <> — <Inline text={item.q.explanation} /></> : null}</div>}
             {last && 'explanation' in item.q && item.q.explanation && <div class="why"><Inline text={item.q.explanation} /></div>}
             </Reportable>
             <button class="btn block" onClick={next} autoFocus>Dál</button>
-            {item.index !== undefined && <ReportButton topic={item.topic} target={{ kind: 'question', index: item.index, text: item.q.question }} />}
+            {item.index !== undefined && <ReportButton topic={item.topic} target={{ kind: 'question', index: item.index, text: item.q.question }} answer={lastAnswer} />}
           </div>
         </div>
       )}

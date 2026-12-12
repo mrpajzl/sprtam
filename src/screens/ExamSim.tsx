@@ -14,7 +14,7 @@ import { IClose } from '../ui/icons'
 import { Inline } from '../ui/Inline'
 import { Mascot } from '../ui/Mascot'
 import { QrButton } from '../ui/QrShare'
-import { questionTarget, Reportable, ReportButton } from '../ui/Report'
+import { questionTarget, Reportable, ReportButton, type ReportAnswer } from '../ui/Report'
 import { useAsync } from '../ui/useAsync'
 
 // Ostrá simulace přijímaček (/prijimacky/<subject>/simulace): one test of the whole part on the clock, like the real
@@ -25,7 +25,7 @@ import { useAsync } from '../ui/useAsync'
 const STYLE = keyStyle('orange')
 const MODE = MODES.simulace
 
-interface Answer { item: Item; ok: boolean; hint: boolean }
+interface Answer { item: Item; ok: boolean; hint: boolean; given?: string }
 
 export function ExamSim({ pt }: { pt: ExamPart }) {
   const topics = useAsync(async () => {
@@ -131,9 +131,9 @@ function Sim({ pt, topics }: { pt: ExamPart; topics: { key: string; t: Topic }[]
     for (let k = 1; k <= queue.length; k++) { const j = (from + k) % queue.length; if (!answeredSet.has(queue[j]) && queue[j] !== skip) return j }
     return -1
   }
-  const onAnswer = (ok: boolean) => {
+  const onAnswer = (ok: boolean, _hint: boolean, given: string) => {
     answered(item.id, ok, false, true)
-    const next = [...answers, { item, ok, hint: false }]
+    const next = [...answers, { item, ok, hint: false, given }]
     setAnswers(next)
     if (next.length === queue.length) return
     setTimeout(() => setPos((p) => { const set = new Set(next.map((a) => a.item)); for (let k = 1; k <= queue.length; k++) { const j = (p + k) % queue.length; if (!set.has(queue[j])) return j } return p }), 350)
@@ -177,7 +177,8 @@ function HandIn({ left, onHandIn }: { left: number; onHandIn: () => void }) {
 
 function Result({ pt, queue, answers, areaOf, ms, again }: { pt: ExamPart; queue: Item[]; answers: Answer[]; areaOf: Map<string, number>; ms: number; again: () => void }) {
   const ok = new Set(answers.filter((a) => a.ok).map((a) => a.item))
-  const given = new Set(answers.map((a) => a.item))
+  const given = new Map(answers.map((a) => [a.item, a]))
+  const reported = (x: Item): ReportAnswer | undefined => { const a = given.get(x); return a?.given ? { given: a.given, correct: a.ok, mode: 'simulace' } : undefined }
   const pct = queue.length ? (ok.size / queue.length) * 100 : 0
   const points = Math.round((pct / 100) * pt.points)
   const areas = pt.areas.map((a, i) => {
@@ -205,11 +206,12 @@ function Result({ pt, queue, answers, areaOf, ms, again }: { pt: ExamPart; queue
           <div class="mistakes">
             {wrong.map((x, k) => (
               <div key={k} class="card">
-                <Reportable topic={x.topic} target={questionTarget(x)}>
+                <Reportable topic={x.topic} target={questionTarget(x)} answer={reported(x)}>
                   <b><Inline text={x.q.question} /></b>
                   <span>{!given.has(x) && <em class="sim-none">bez odpovědi · </em>}<Inline text={answerText(x.q)} /></span>
+                  {given.get(x)?.given && <small class="muted mistake-given">Tvoje odpověď: {given.get(x)!.given}</small>}
                 </Reportable>
-                {x.index !== undefined && <ReportButton topic={x.topic} target={{ kind: 'question', index: x.index, text: x.q.question }} />}
+                {x.index !== undefined && <ReportButton topic={x.topic} target={{ kind: 'question', index: x.index, text: x.q.question }} answer={reported(x)} />}
               </div>
             ))}
           </div>

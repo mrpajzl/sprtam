@@ -1,14 +1,16 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { QUOTE_MAX } from '../../server/report'
+import { GIVEN_MAX, QUOTE_MAX, type ReportAnswer } from '../../server/report'
 import { manifest } from '../content/remote'
 import { IClose, IFlag } from './icons'
 
 // „Nahlásit chybu“ under a question or an explanation, or next to words marked in one (SelectionReport). The report
 // goes to sprtam.cz (POST /api/report), which passes it on to the moderators (docs/SOUKROMI.md): only the topic, which
-// question or explanation, the reason, the note and the marked words. No progress, no device or person.
+// question or explanation, the reason, the note, the marked words and – for a question just answered – that answer
+// and how the app judged it. No progress, no device or person.
 
 export type ReportTarget = { kind: 'question' | 'explanation'; index: number; text: string }
+export type { ReportAnswer }
 
 /** A question as a report target; generated questions (no index in the topic) cannot be reported. */
 export const questionTarget = (x: { index?: number; q: { question: string } }): ReportTarget | undefined =>
@@ -24,13 +26,14 @@ type Reason = (typeof REASONS)[number][0]
 
 export const NOTE_MAX = 500
 
-export async function sendReport(topic: string, target: ReportTarget, reason: Reason, note: string, quote = ''): Promise<void> {
+export async function sendReport(topic: string, target: ReportTarget, reason: Reason, note: string, quote = '', answer?: ReportAnswer): Promise<void> {
+  const sent = answer && target.kind === 'question' && answer.given.trim() ? { ...answer, given: answer.given.slice(0, GIVEN_MAX) } : undefined
   let res: Response
   try {
     res = await fetch('/api/report', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic, target: { ...target, text: target.text.slice(0, 1000) }, reason, note: note.trim().slice(0, NOTE_MAX), ...(quote && { quote }), release: manifest().release }),
+      body: JSON.stringify({ topic, target: { ...target, text: target.text.slice(0, 1000) }, reason, note: note.trim().slice(0, NOTE_MAX), ...(quote && { quote }), ...(sent && { answer: sent }), release: manifest().release }),
     })
   } catch {
     throw new Error('Nejde se spojit se serverem. Zkus to, až budeš na internetu.')
@@ -38,18 +41,18 @@ export async function sendReport(topic: string, target: ReportTarget, reason: Re
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? 'Hlášení se nepovedlo odeslat. Zkus to později.')
 }
 
-/** A quiet link that opens the report form. */
-export function ReportButton({ topic, target, label = 'Nahlásit chybu' }: { topic: string; target: ReportTarget; label?: string }) {
+/** A quiet link that opens the report form. `answer` = what the pupil answered to this question in this round. */
+export function ReportButton({ topic, target, answer, label = 'Nahlásit chybu' }: { topic: string; target: ReportTarget; answer?: ReportAnswer; label?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <button type="button" class="report-key" onClick={() => setOpen(true)} aria-haspopup="dialog"><IFlag />{label}</button>
-      {open && <ReportDialog topic={topic} target={target} onClose={() => setOpen(false)} />}
+      {open && <ReportDialog topic={topic} target={target} answer={answer} onClose={() => setOpen(false)} />}
     </>
   )
 }
 
-function ReportDialog({ topic, target, quote = '', onClose }: { topic: string; target: ReportTarget; quote?: string; onClose: () => void }) {
+function ReportDialog({ topic, target, quote = '', answer, onClose }: { topic: string; target: ReportTarget; quote?: string; answer?: ReportAnswer; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [reason, setReason] = useState<Reason | null>(null)
   const [note, setNote] = useState('')
@@ -65,7 +68,7 @@ function ReportDialog({ topic, target, quote = '', onClose }: { topic: string; t
     e.preventDefault()
     if (!reason || state !== 'edit') return
     setState('sending'); setErr('')
-    try { await sendReport(topic, target, reason, note, quote); setState('sent') } catch (x) { setErr((x as Error).message); setState('edit') }
+    try { await sendReport(topic, target, reason, note, quote, answer); setState('sent') } catch (x) { setErr((x as Error).message); setState('edit') }
   }
   // Keys stay in the dialog: typing a note must not answer the question behind it or open search.
   return (
@@ -84,6 +87,9 @@ function ReportDialog({ topic, target, quote = '', onClose }: { topic: string; t
             <h2 id="report-title">Nahlásit chybu</h2>
             <p class="report-what"><small>{target.kind === 'question' ? 'Otázka' : 'Vysvětlení'}</small>{target.text}</p>
             {quote && <p class="report-quote"><small>Označený text</small><mark>{quote}</mark></p>}
+            {answer && target.kind === 'question' && answer.given.trim() && (
+              <p class="report-answer"><small>Tvoje odpověď · {answer.correct ? 'uznaná' : 'neuznaná'}</small>{answer.given}</p>
+            )}
             <div class="report-reasons" role="radiogroup" aria-label="Co je špatně">
               {REASONS.map(([id, label]) => (
                 <label key={id} class={`report-reason ${reason === id ? 'on' : ''}`}>
@@ -111,12 +117,12 @@ function ReportDialog({ topic, target, quote = '', onClose }: { topic: string; t
 // marked words, because phones put their menu above. Content that can be reported this way is wrapped in
 // <Reportable>; the explicit buttons stay for keyboards and screen readers.
 
-type Found = { topic: string; target: ReportTarget; quote: string }
+type Found = { topic: string; target: ReportTarget; answer?: ReportAnswer; quote: string }
 
 /** Marks its children as part of a question or an explanation, so words selected in them can be reported. */
-export function Reportable({ topic, target, children }: { topic: string; target?: ReportTarget; children: ComponentChildren }) {
+export function Reportable({ topic, target, answer, children }: { topic: string; target?: ReportTarget; answer?: ReportAnswer; children: ComponentChildren }) {
   if (!target) return <>{children}</>
-  return <div class="reportable" data-report={JSON.stringify({ topic, target })}>{children}</div>
+  return <div class="reportable" data-report={JSON.stringify({ topic, target, ...(answer && { answer }) })}>{children}</div>
 }
 
 const asElement = (n: Node) => (n instanceof Element ? n : n.parentElement)
@@ -240,7 +246,7 @@ export function SelectionReport() {
           <IFlag />Nahlásit chybu
         </button>
       )}
-      {open && <ReportDialog topic={open.topic} target={open.target} quote={open.quote} onClose={() => setOpen(null)} />}
+      {open && <ReportDialog topic={open.topic} target={open.target} answer={open.answer} quote={open.quote} onClose={() => setOpen(null)} />}
     </>
   )
 }
