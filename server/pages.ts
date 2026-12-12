@@ -5,7 +5,7 @@ import type { ApproachYearFile, Block, Subject, SubjectId, VocabFile, WordsFile,
 import { LANGS, langById, LEVEL_IDS, vocabPath, type LangMeta } from '../src/vocab/langs'
 import type { Level, VocabLang } from '../src/vocab/types'
 import { extras, extrasFor, extrasOf, extrasOfTopic, merged, type Extra } from '../src/games'
-import { ABOUT } from '../src/about'
+import { ABOUT, COMMUNITY } from '../src/about'
 import { EXAM, partTopics } from '../src/exam'
 import { askable, MAPS, MAPS_INTRO, MAPS_PATH, modesOf, PARTS, place, ROUND } from '../src/maps'
 import { askable as askableElements, ELEMENTS_INTRO, ELEMENTS_PATH, MODES as ELEMENT_MODES, ROUND as ELEMENT_ROUND, setById } from '../src/chem'
@@ -59,6 +59,9 @@ const USER = icon('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15
 /** An obor's glyph (src/ui/glyph-svg.ts); without an id, the odborné školy as a whole. */
 const oborGlyph = (id = 'odborne-skoly') => glyphSvg(OBOR_GLYPHS[id])
 const FORWARD = icon('M5 12h14M13 6l6 6-6 6')
+const DISCORD = `<svg class="discord-mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${COMMUNITY.mark}"/></svg>`
+/** The Discord community row, as src/ui/Community.tsx draws it. */
+const communityRow = (c = '') => `<a class="row discord-key ${c}" style="${esc(COMMUNITY.style)}" href="${esc(COMMUNITY.href)}" target="_blank" rel="noopener"><span class="skey m">${DISCORD}</span><span class="txt"><b>${esc(COMMUNITY.label)}</b><small>${esc(COMMUNITY.hint)}</small></span>${FORWARD}</a>`
 
 function block(b: Block, widgets: typeof WIDGETS): string {
   switch (b.type) {
@@ -141,7 +144,8 @@ export function pages(site: SiteContent): Page[] {
     body: `<div class="page home"><header class="bar"><h1 class="brand">šprtám</h1><span class="grow"></span>${meChip}</header>
 <section class="sec welcome"><h2 class="label">Kam chodíš do školy?</h2>${gradePad()}<a class="row welcome-skip" href="/ucivo"><span class="txt"><b>Všechno učivo</b><small>třídy, obory a přijímačky</small></span>${FORWARD}</a></section>
 ${extraList(games)}
-<a class="row about-key" style="${style('ink')}" href="/o-aplikaci"><span class="skey m"><b>?</b></span><span class="txt"><b>Co je Šprtám?</b><small>jak funguje a co o tobě (ne)ví</small></span></a></div>${tabbar('home')}`,
+<a class="row about-key" style="${style('ink')}" href="/o-aplikaci"><span class="skey m"><b>?</b></span><span class="txt"><b>Co je Šprtám?</b><small>jak funguje a co o tobě (ne)ví</small></span></a>
+${communityRow('home-community')}</div>${tabbar('home')}`,
   })
 
   out.push({
@@ -167,7 +171,7 @@ ${extraList(games)}
     crumbs: [home, [ABOUT.title, '/o-aplikaci']],
     body: `<div class="page about">${bar(ABOUT.title, '/')}<div class="about-lead"><p>${inline(ABOUT.lead)}</p></div>${ABOUT.sections.map((x) => `<section><h2 class="label next-label">${esc(x.title)}</h2><ul class="about-list">${x.items.map((i) => `<li>${inline(i)}</li>`).join('')}</ul></section>`).join('')}
 <section><h2 class="label next-label">${esc(ABOUT.code.title)}</h2><div class="list">${ABOUT.code.links.map((l) => `<a class="row" href="${esc(l.href)}" rel="noopener"><span class="txt"><b>${esc(l.label)}</b><small>${esc(l.hint)}</small></span>${FORWARD}</a>`).join('')}</div></section>
-<section class="about-join card"><h2>${esc(ABOUT.join.title)}</h2><p>${esc(ABOUT.join.lead)}</p><ul>${ABOUT.join.items.map((i) => `<li>${inline(i)}</li>`).join('')}</ul><a class="btn block" href="${esc(ABOUT.join.form.href)}" target="_blank" rel="noopener">${esc(ABOUT.join.form.label)}</a><a class="btn ghost block" href="${esc(ABOUT.join.community.href)}" target="_blank" rel="noopener">${esc(ABOUT.join.community.label)}</a><a class="btn ghost block" href="mailto:${esc(ABOUT.join.email)}">Napiš na ${esc(ABOUT.join.email)}</a></section></div>${tabbar(undefined)}`,
+<section class="about-join card"><h2>${esc(ABOUT.join.title)}</h2><p>${esc(ABOUT.join.lead)}</p><ul>${ABOUT.join.items.map((i) => `<li>${inline(i)}</li>`).join('')}</ul><a class="btn block" href="${esc(ABOUT.join.form.href)}" target="_blank" rel="noopener">${esc(ABOUT.join.form.label)}</a><a class="btn block discord-btn" style="${esc(ABOUT.join.community.style)}" href="${esc(ABOUT.join.community.href)}" target="_blank" rel="noopener">${DISCORD}${esc(ABOUT.join.community.label)}</a><a class="btn ghost block" href="mailto:${esc(ABOUT.join.email)}">Napiš na ${esc(ABOUT.join.email)}</a></section></div>${tabbar(undefined)}`,
   })
 
   // Subject tiles: the glyph as the app draws it (src/ui/glyphs.tsx); an odborný předmět not drawn yet shows its emoji.

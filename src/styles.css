@@ -741,7 +741,15 @@ body:has(.tabbar) .toast { bottom: calc(env(safe-area-inset-bottom) + 100px); }
 @media (min-height: 640px) { .report-body { margin-top: max(48px, 12vh); } }
 .report-body form, .report-done { display: grid; gap: 14px; }
 .report-community { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); line-height: 1.45; text-wrap: pretty; }
-.report-community a { font-weight: 800; color: var(--accent-ink); }
+.report-community a { font-weight: 800; color: var(--accent-ink); white-space: nowrap; }
+.report-community .discord-mark { width: 1.15em; height: 1.15em; margin-right: 0.3em; vertical-align: -0.2em; color: #5865f2; }
+/* Discord community (src/ui/Community.tsx): Discord's mark on its own blurple key. */
+.discord-key .skey { background: #5865f2; color: #fff; }
+.home-community { margin-top: 24px; }
+.about-key + .home-community { margin-top: 10px; }
+.discord-btn { background: #5865f2; color: #fff; box-shadow: 0 4px 0 #3c45a5; }
+.discord-btn:active { box-shadow: 0 1px 0 #3c45a5; }
+.discord-btn svg { width: 22px; height: 22px; }
 .report-body h2 { font-size: 1.3rem; font-weight: 900; padding-right: 44px; }
 .report-x { position: absolute; top: 12px; right: 10px; }
 .report-what { padding: 10px 12px; border-radius: var(--r-s); background: var(--bg); font-weight: 700; line-height: 1.4; max-height: 7.5em; overflow: auto; }

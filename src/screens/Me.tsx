@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { ABOUT, COMMUNITY } from '../about'
+import { ABOUT } from '../about'
 import { useObor } from '../obory'
 import { useProfiles } from '../profiles'
 import { activePlans } from '../progress/plan'
@@ -9,6 +9,7 @@ import { Link } from '../router'
 import { TabHead } from '../ui/Bar'
 import { keyStyle } from '../ui/glyphs'
 import { IArrow, IBook, ICalendar, IChart, IGear, ISync, IUser } from '../ui/icons'
+import { CommunityRow } from '../ui/Community'
 import { PLAN_PATH } from './Plan'
 import { schoolName } from '../school'
 
@@ -64,7 +65,7 @@ export function MeScreen() {
       <h2 class="label next-label">Šprtám</h2>
       <div class="list">
         <Link class="row" href="/o-aplikaci"><span class="txt"><b>Co je Šprtám?</b><small>jak funguje a co o tobě (ne)ví</small></span><IArrow /></Link>
-        <a class="row" href={COMMUNITY.href} target="_blank" rel="noopener"><span class="txt"><b>{COMMUNITY.label}</b><small>{COMMUNITY.hint}</small></span><IArrow /></a>
+        <CommunityRow />
         <a class="row" href={ABOUT.code.repo} rel="noopener"><span class="txt"><b>Zdrojový kód</b><small>GitHub · licence MIT</small></span><IArrow /></a>
       </div>
     </div>
