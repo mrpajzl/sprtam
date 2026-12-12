@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { GIVEN_MAX, QUOTE_MAX, type ReportAnswer } from '../../server/report'
+import { COMMUNITY } from '../about'
 import { manifest } from '../content/remote'
 import { IClose, IFlag } from './icons'
 
@@ -80,6 +81,7 @@ function ReportDialog({ topic, target, quote = '', answer, onClose }: { topic: s
           <div class="report-done">
             <h2 id="report-title">Díky, předáno!</h2>
             <p class="muted">Moderátoři se na to podívají a opraví to. Opravu uvidíš v aplikaci sám, nic dalšího dělat nemusíš.</p>
+            <p class="report-community">Chceš vědět víc, nebo máš nápad, co zlepšit? <a href={COMMUNITY.href} target="_blank" rel="noopener">Přidej se na náš Discord</a> <small>(od{"\u00a0"}13{"\u00a0"}let)</small></p>
             <button type="button" class="btn block" onClick={close} autoFocus>Hotovo</button>
           </div>
         ) : (
