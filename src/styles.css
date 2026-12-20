@@ -1339,3 +1339,57 @@ button.cw-cell.blank { cursor: pointer; }
 .nn-confirm { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-weight: 700; }
 .nn-danger { background: var(--bad); color: #fff; box-shadow: 0 4px 0 color-mix(in oklab, var(--bad) 60%, #000); }
 .nn-note { margin: 14px 2px 0; font-size: 0.85rem; }
+
+/* ── Psaní (/psani, src/screens/Psani.tsx) ── */
+.ps-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ps-svg polyline { fill: none; stroke: currentColor; stroke-width: 0.09; stroke-linecap: round; stroke-linejoin: round; }
+.ps-svg line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ps-svg line.base { stroke: var(--ink-3); }
+.ps-hero { height: 96px; margin: 6px auto 18px; max-width: 320px; color: var(--accent-ink); }
+.ps-mine { margin-left: 8px; vertical-align: 2px; background: var(--accent-soft); color: var(--accent-ink); }
+.ps-note { font-size: 0.9rem; margin: 4px 2px 18px; }
+.ps-warn { margin: 0 2px 16px; padding: 10px 12px; border-radius: var(--r-s); background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+.ps-go { margin: 4px 0 18px; }
+.ps-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.ps-item {
+  display: grid; grid-template-rows: 64px auto; justify-items: center; align-items: center; gap: 4px; padding: 10px 6px 8px; border-radius: var(--r-s);
+  background: var(--key); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), 0 3px 0 var(--key-edge);
+  transition: transform 0.09s var(--ease), box-shadow 0.09s var(--ease);
+}
+.ps-item:active { transform: translateY(2px); box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--key-edge); }
+.ps-item.wide { grid-column: span 2; }
+.ps-item .ps-svg { height: 64px; }
+.ps-new { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; color: var(--ink-3); line-height: 20px; }
+.ps-name { display: grid; gap: 0; margin: 4px 0 14px; }
+.ps-input {
+  min-height: 56px; padding: 0 16px; border-radius: var(--r-s); border: 0; font-size: 1.5rem; font-weight: 800;
+  background: var(--key); box-shadow: inset 0 0 0 1px var(--line), 0 3px 0 var(--key-edge);
+}
+.ps-input:focus { outline: 3px solid var(--accent); outline-offset: 1px; }
+.ps-preview { height: 110px; margin: 0 0 18px; padding: 8px 12px; border-radius: var(--r); background: var(--key); box-shadow: inset 0 0 0 1px var(--line); color: var(--accent-ink); }
+
+/* The game: the task on top, the pad as big as the screen allows, the keys below. Nothing on the page scrolls
+   or selects while writing (an Apple Pencil or a palm must not drag the page). */
+.ps-game { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ps-ask { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: flex-end; gap: 2px; min-height: 3.4rem; margin: 2px 2px 6px; }
+.ps-ask b { font-size: 1.25rem; }
+.ps-stages { display: flex; gap: 6px; margin: 0 2px 8px; }
+.ps-stages span { font-family: var(--mono); font-size: 0.72rem; font-weight: 750; padding: 4px 8px; border-radius: 7px; background: var(--bg); color: var(--ink-3); }
+.ps-stages span.now { background: var(--accent); color: var(--on-accent); }
+.ps-stages span.done { background: var(--ok-bg); color: var(--ok); }
+.ps-model { display: flex; align-items: center; gap: 10px; height: 92px; padding: 4px 12px; margin-bottom: 8px; border-radius: var(--r-s); background: var(--accent-soft); color: var(--accent-ink); }
+.ps-model small { font-family: var(--mono); font-size: 0.72rem; font-weight: 750; }
+.ps-model .ps-svg { flex: 1; min-width: 0; }
+.ps-model .ps-svg line { stroke: color-mix(in oklab, var(--accent-ink) 30%, transparent); }
+.ps-board { flex: 1; min-height: 140px; display: grid; place-items: center; overflow: hidden; }
+.ps-pad { position: relative; border-radius: var(--r); background: var(--key); box-shadow: inset 0 0 0 1px var(--line), 0 4px 0 var(--key-edge); }
+.ps-pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.ps-pad canvas:last-child { touch-action: none; cursor: crosshair; }
+.ps-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; padding-top: 14px; }
+.ps-actions .btn { flex: 1 1 0; min-width: 0; max-width: 190px; padding-left: 10px; padding-right: 10px; }
+.ps-demo { gap: 6px; }
+.ps-verdict { display: grid; justify-items: center; padding-top: 6px; }
+.ps-verdict .ps-actions { width: 100%; padding-top: 4px; }
+.ps-verdict .big-stars { margin: 0; transform: scale(0.75); }
+.ps-tip { font-weight: 700; color: var(--ink-2); text-align: center; margin-top: -4px; }
+@media (max-height: 560px) { .ps-stages, .ps-hero { display: none; } .ps-model { height: 56px; } }

@@ -6,6 +6,7 @@ import { isMode, MAPS_PATH } from './maps'
 import { ELEMENTS_PATH, isMode as isElementsMode } from './chem'
 import { CROSSWORD_PATH } from './crossword'
 import { NEURO_PATH } from './neuro'
+import { PSANI_PATH } from './psani'
 import { hasSubjectIn, isGrade } from './content/curriculum'
 import { OBOR_PATH } from './obory'
 import { decodeProgress, unpack } from './progress/code'
@@ -21,6 +22,7 @@ import { MapGame, MapsScreen } from './screens/Maps'
 import { ElementsGame, ElementsScreen } from './screens/Elements'
 import { CrosswordGame, CrosswordScreen } from './screens/Crossword'
 import { NeuroScreen } from './screens/Neuro'
+import { PsaniGame, PsaniLesson, PsaniScreen } from './screens/Psani'
 import { GradeScreen, SubjectScreen } from './screens/Browse'
 import { Home } from './screens/Home'
 import { GamesScreen } from './screens/Games'
@@ -89,6 +91,11 @@ export function App() {
     if (b && isElementsMode(c)) return <ElementsGame set={b} mode={c} />
     return <><ElementsScreen /><TabBar active="games" /></>
   }
+  if (`/${a}` === PSANI_PATH) {
+    // Writing gets the whole screen: /psani/<lesson>/<n>
+    if (b && c) return <PsaniGame lesson={b} n={c} />
+    return b ? <><PsaniLesson key={b} id={b} /><TabBar active="games" /></> : <><PsaniScreen /><TabBar active="games" /></>
+  }
   if (`/${a}` === NEURO_PATH && !b) return <><NeuroScreen /><TabBar active="games" /></>
   if (`/${a}` === CROSSWORD_PATH) {
     // The game gets the whole screen: /matematicke-krizovky/<level>
@@ -141,7 +148,7 @@ function routeTitle([a, b, c, d]: string[]): string | null | undefined {
   if (a === 'plan') return null
   if (a === 'o-aplikaci') return ABOUT.title
   if (a === 'widgety') return 'Galerie widgetů'
-  if (a === EXAM.id || `/${a}` === MAPS_PATH || `/${a}` === ELEMENTS_PATH || `/${a}` === CROSSWORD_PATH || `/${a}` === NEURO_PATH || approachById(a)) return null
+  if (a === EXAM.id || `/${a}` === MAPS_PATH || `/${a}` === ELEMENTS_PATH || `/${a}` === CROSSWORD_PATH || `/${a}` === NEURO_PATH || `/${a}` === PSANI_PATH || approachById(a)) return null
   if (a === 'slovicka') {
     const m = langByPath(b)
     if (m) return c ? titles.vocabLevel(c, m.title) : titles.vocab(m.title)

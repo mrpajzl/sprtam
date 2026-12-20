@@ -124,6 +124,18 @@ await p.goto(`${BASE}/matematicke-krizovky/nasobilka`)
 await p.waitForSelector('.cw-bank')
 ok(await p.locator('.cw-tile').count() > 0, 'a crossword opened directly renders the app screen')
 
+// Psaní: the home and every lesson are server-rendered, writing an item and Moje jméno open directly, the rest is 404.
+for (const path of ['/psani', '/psani/cviky', '/psani/mala-1', '/psani/vety', '/psani/mala-1/1', '/psani/mala-1/11', '/psani/jmeno', '/psani/jmeno/3']) {
+  ok((await fetch(`${BASE}${path}`)).status === 200, `${path} opens directly`)
+}
+for (const path of ['/psani/nic', '/psani/mala-1/0', '/psani/mala-1/12', '/psani/mala-1/1/x', '/psani/jmeno/99']) {
+  ok((await fetch(`${BASE}${path}`)).status === 404, `${path} is 404`)
+}
+ok((await (await fetch(`${BASE}/psani/mala-3`)).text()).includes('písmeno á'), 'a lesson page lists its letters without JavaScript')
+await p.goto(`${BASE}/psani/mala-2/3`)
+await p.waitForSelector('.ps-pad canvas')
+ok((await p.locator('.ps-ask small').textContent()).startsWith('písmeno j'), 'writing an item opened directly renders the app screen')
+
 // Neuronová síť: the page is server-rendered and opens the drawing pad; nothing below it.
 ok((await fetch(`${BASE}/neuronova-sit`)).status === 200 && (await fetch(`${BASE}/neuronova-sit/nic`)).status === 404, '/neuronova-sit opens directly, a path below it is 404')
 await p.goto(`${BASE}/neuronova-sit`)

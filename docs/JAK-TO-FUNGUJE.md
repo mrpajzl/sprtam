@@ -23,14 +23,14 @@ Dole je vždy po ruce lišta se čtyřmi tlačítky:
 
 - **Dnes**: tvůj den a tvoje škola. Displej se sérií dní, karta **Teď na řadě** s jedinou věcí, kterou je teď nejlepší udělat (rozdělané kolo, Dnešní opakování, Sešit chyb, nebo doporučené téma; ostatní jsou pod ní jako malá tlačítka *Pak*), plány před písemkou, **předměty tvého ročníku**, hry k nim a připnutá témata. Napoprvé se zeptá *Kam chodíš do školy?* Stačí klepnout na třídu, nebo *Jen se rozhlížím*.
 - **Učivo**: všechny třídy ZŠ a ročníky SŠ, obory odborných škol, waldorfský plán a příprava na přijímačky. Nahoře je hledání (kdekoli ho otevře i klávesa `/`).
-- **Hry**: Slepá mapa, Periodická tabulka, Matematické křížovky, Neuronová síť a slovíčka všech jazyků. Nahoře ty, které patří k tvým předmětům.
+- **Hry**: Slepá mapa, Periodická tabulka, Matematické křížovky, Neuronová síť, Psaní a slovíčka všech jazyků. Nahoře ty, které patří k tvým předmětům.
 - **Hledat**: hledání ve všech tématech a slovíčkách (kdekoli ho otevře i klávesa `/`).
 
 Vpravo nahoře na Dnes, Učivu a Hrách je tlačítko **Já** s tvým obrázkem a třídou. Otevře panel, kde změníš třídu, obor, druhý jazyk a způsob výuky, přepneš, kdo se učí, a najdeš Přehled, Sešit chyb, Plán před písemkou, přenos pokroku, nastavení a o aplikaci. Bez JavaScriptu je to stránka [sprtam.cz/ja](https://sprtam.cz/ja).
 
 **Moje škola** (tlačítko Já nahoře) je třída nebo ročník, na SŠ i obor, u ročníků s druhým cizím jazykem jazyk, který se učíš (ostatní dva se pak na úvodní obrazovce neukazují), a způsob výuky (běžná nebo waldorfská škola). Pamatuje se jen v zařízení, každý profil má svou. Když si ji nevybereš, stane se tvou první třída, kterou otevřeš.
 
-Hry a příprava (přijímačky) nejsou přilepené k jedné obrazovce. Každá v seznamu [`src/games.ts`](../src/games.ts) říká, ke kterým předmětům (případně jen ke kterým ročníkům) patří, a ukáže se všude, kde ty předměty jsou: u předmětu, u ročníku, na úvodní obrazovce a v Hrách. Slepá mapa patří k zeměpisu a vlastivědě, Periodická tabulka k chemii, Matematické křížovky k matematice, Neuronová síť k informatice (a odkazují na ni témata o nervové soustavě), slovíčka k jazyku a přijímačky k češtině a matematice v 9. třídě. U celého ročníku se slovíčka víc jazyků spojí do jednoho tlačítka *Slovíčka*.
+Hry a příprava (přijímačky) nejsou přilepené k jedné obrazovce. Každá v seznamu [`src/games.ts`](../src/games.ts) říká, ke kterým předmětům (případně jen ke kterým ročníkům) patří, a ukáže se všude, kde ty předměty jsou: u předmětu, u ročníku, na úvodní obrazovce a v Hrách. Slepá mapa patří k zeměpisu a vlastivědě, Periodická tabulka k chemii, Matematické křížovky k matematice, Neuronová síť k informatice (a odkazují na ni témata o nervové soustavě), Psaní k češtině v 1.–3. třídě, slovíčka k jazyku a přijímačky k češtině a matematice v 9. třídě. U celého ročníku se slovíčka víc jazyků spojí do jednoho tlačítka *Slovíčka*.
 
 ## Waldorfská škola
 
@@ -87,6 +87,21 @@ Hra na [sprtam.cz/matematicke-krizovky](https://sprtam.cz/matematicke-krizovky) 
 Úrovně, aby křížovky šly všem dětem: **sčítání a odčítání do 10** (1. třída, 3 příklady), **do 20** (1.–2. třída), **do 100** (2.–3. třída), **malá násobilka** (3.–4. třída, násobení a dělení do 100), **všechny čtyři počty** (4.–5. třída), **počítání do 1000** (5.–6. třída, násobení a dělení jednociferným číslem) a **záporná čísla** (od 7. třídy, celá čísla od −100 do 100, 8 příkladů). Úroveň pro tvou třídu je označená *pro tebe*. Vyšší úrovně mají víc příkladů a v nabídce i čísla navíc, která nikam nepatří.
 
 Každá křížovka se vygeneruje znovu ([`src/crossword`](../src/crossword/index.ts)) a vždy jde vyřešit krok za krokem: pořád je nějaký příklad, ve kterém chybí jen jedno číslo. Řešení je proto jediné. Body jsou za příklady, které platily hned, když jsi je poprvé vyplnil (příklad s nápovědou se nepočítá). Nejlepší výsledek každé úrovně zůstává jen v zařízení (`sprtam:krizovky`, viz [Soukromí](SOUKROMI.md)). Hra funguje i offline.
+
+## Psaní
+
+Hra na [sprtam.cz/psani](https://sprtam.cz/psani) (v Hrách a u češtiny v 1.–3. třídě) učí psát rukou: prstem, nebo perem na tabletu (Apple Pencil), na počítači i myší. Píše se na linky jako v písance: horní, pomocná (přerušovaná), základní a dolní linka.
+
+- **Moje jméno** (pro předškoláky): rodič napíše jméno dítěte a vybere písmo, **velká tiskací písmena** (jimi se většina předškoláků učí psát jako první), nebo psací. Dítě pak píše každé písmeno jména zvlášť a nakonec celé jméno. Napoprvé se nabídne jméno profilu. Jméno zůstává jen v zařízení (`sprtam-psani-jmeno`, viz [Soukromí](SOUKROMI.md)) a neobjeví se ani v adrese stránky.
+- **Lekce podle osnov** (RVP ZV, komunikační a slohová výchova – psaní): **uvolňovací cviky** (svislé čáry, cik cak, vlnky, horní a dolní oblouky, ovály, šneci, horní a dolní kličky, malé smyčky), **velká tiskací písmena** pro předškoláky, v 1. třídě **číslice** a **malá psací písmena** v šesti lekcích po skupinách podobných tvarů (i u e l, t j m n, a o d, y p s r, v c z k, h b f g x q), každá se slovy jen z už probraných písmen, ve 2. třídě **velká psací písmena** v pěti lekcích se jmény (Ema, Ola, Pavel…) a **věty** („Ema má mísu.“). Lekce pro tvou třídu je označená *pro tebe*.
+
+Každé písmeno se píše ve třech krocích, jak se to dělá ve škole: **obtáhni** (předloha je široký pruh, zelený puntík ukazuje, kde začít, šipka kterým směrem, u víc tahů čísla jejich pořadí), **podle teček** a **napiš sám** (vzor je nahoře, linky jsou prázdné a můžeš psát kdekoli na řádku). Slova a věty mají jen obtahování a samostatné psaní, cviky obtahování a tečky. *Ukaž mi* předvede, jak se písmeno píše, tah po tahu. Reproduktor nahoře přečte úkol nahlas (hlasem zařízení, když umí česky).
+
+Psací písmo je v aplikaci uložené jako tahy pera, ne jako obrázky ([`src/psani/font.ts`](../src/psani/font.ts)): pro každé písmeno středová čára v pořadí a směru, jak se píše, podle školní předlohy (zjednodušeně, s náklonem doprava). Písmena se ve slově spojují jako v písance: malé písmeno začíná náběhem od základní linky, o, v, b a w se na další písmeno napojují nahoře u pomocné linky. Háčky, čárky, tečky a příčky (t, x) se píšou až po dopsání spojené části slova.
+
+Hodnocení ([`src/psani/index.ts`](../src/psani/index.ts)) porovná tvoje tahy s předlohou: kolik předlohy jsi obtáhl a kolik tvé čáry leží na předloze, obojí jen tam, kde čára vede stejným směrem (takže svislá čárka přes ovál ho neobtáhne). Tolerance roste od obtahování po samostatné psaní, kde se zápis navíc posune a trochu zvětší nebo zmenší, aby co nejlíp seděl na vzor. Za 90 % jsou tři hvězdy, za 70 % dvě, za 40 % jedna. Čmáranice ani jiné písmeno dvě hvězdy nedostanou. Obtažení celé předlohy se vyhodnotí samo, jinak tlačítkem *Hotovo*. Po vyhodnocení se přes tvůj zápis ukáže předloha zeleně, a když jsi hlavní tah psal opačně, hra připomene zelený puntík. Výsledek písmene je průměr jeho kroků; nejlepší zůstává jen v zařízení (`sprtam:psani`). Tahy samotné se neukládají.
+
+Když píšeš perem, hra si dotyků prstem nevšímá (ještě 8 sekund po posledním tahu perem), takže dlaň položená na displeji nepíše; čára dlaně, která se displeje dotkla těsně před perem, zmizí. Tlak pera mění tloušťku čáry. Stránka se při psaní neposouvá a nic se neoznačuje. Hra funguje i offline.
 
 ## Neuronová síť
 

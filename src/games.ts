@@ -5,6 +5,7 @@ import { CROSSWORD_PATH } from './crossword'
 import { NEURO_PATH } from './neuro'
 import { EXAM } from './exam'
 import { MAPS_PATH } from './maps'
+import { PSANI_PATH } from './psani'
 import { LANGS, vocabPath } from './vocab/langs'
 import type { Level, VocabLang } from './vocab/types'
 
@@ -45,6 +46,7 @@ export function extras(levels: (lang: VocabLang) => Level[]): Extra[] {
     { id: 'slepa-mapa', kind: 'hra', name: 'Slepá mapa', hint: 'kraje, Evropa, svět', emoji: '🗺️', c: 'teal', path: MAPS_PATH, s: ['zemepis', 'vlastiveda'] },
     { id: 'matematicke-krizovky', kind: 'hra', name: 'Matematické křížovky', hint: 'od sčítání do 10 po záporná čísla', emoji: '🔢', c: subjectMeta('matematika').c, path: CROSSWORD_PATH, s: ['matematika'] },
     { id: 'neuronova-sit', kind: 'hra', name: 'Neuronová síť', hint: 'nauč počítač poznávat tvary', emoji: '🧠', c: 'magenta', path: NEURO_PATH, s: ['informatika', 'programovani'], t: ['z8/prirodopis/nervy-smysly', 's3/biologie/nervy-hormony'] },
+    { id: 'psani', kind: 'hra', name: 'Psaní', hint: 'jméno, písmena a slova prstem nebo perem', emoji: '✏️', c: subjectMeta('cestina').c, path: PSANI_PATH, s: ['cestina'], g: ['z1', 'z2', 'z3'] },
     { id: 'periodicka-tabulka', kind: 'hra', name: 'Periodická tabulka', hint: 'prvky, značky a hra na slepou tabulku', emoji: '🧪', c: 'green', path: ELEMENTS_PATH, s: ['chemie'] },
     ...LANGS.flatMap((l): Extra[] => {
       const ls = levels(l.id)
