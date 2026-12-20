@@ -11,6 +11,7 @@ import { askable, MAPS, MAPS_INTRO, MAPS_PATH, modesOf, PARTS, place, ROUND } fr
 import { askable as askableElements, ELEMENTS_INTRO, ELEMENTS_PATH, MODES as ELEMENT_MODES, ROUND as ELEMENT_ROUND, setById } from '../src/chem'
 import { CROSSWORD_INTRO, CROSSWORD_PATH, LEVELS as CROSSWORD_LEVELS } from '../src/crossword'
 import { NEURO_INTRO, NEURO_PATH } from '../src/neuro'
+import { LESSONS as PSANI_LESSONS, PSANI_INTRO, PSANI_PATH } from '../src/psani'
 import { fullTitle, gradeFor, gradeLabel, plain, SITE_NAME, summary, titles } from '../src/seo'
 import { WIDGETS } from '../src/widgets'
 import { glyphSvg, OBOR_GLYPHS, SUBJECT_GLYPHS } from '../src/ui/glyph-svg'
@@ -436,6 +437,33 @@ ${communityRow('home-community')}</div>${tabbar('home')}`,
       + `<div class="nn-display"><div class="nn-lcd"><b>Nakresli tvar</b><small>kreslení a učení sítě potřebuje JavaScript</small></div></div>`
       + `<h2 class="label">Jak to funguje</h2><div class="blocks nn-how"><p>Tvoje kresba se zmenší na mřížku 16 × 16 políček, tedy 256 čísel. Každý z 24 neuronů je vynásobí svými vahami, sečte a podle součtu se rozsvítí. Čtyři výstupní neurony z toho spočítají, jak moc je obrázek trojúhelník, čtverec, kruh nebo obdélník. Když síti řekneš, co jsi nakreslil, kousek posune všechny váhy, aby příště hádala líp. Křivka učení ukazuje, kolik z posledních 8 tipů vyšlo, a kdy síť tvary pochopila.</p></div></div>${tabbar('games')}`,
   })
+  // Psaní: /psani and /psani/<lesson> (as src/screens/Psani.tsx; writing needs the app, Moje jméno is only in it).
+  const parts: [string, string][] = [['predskolaci', 'Pro předškoláky'], ['prvni', '1. třída'], ['druha', '2. třída']]
+  const cz = style(subjectMeta('cestina').c)
+  out.push({
+    path: PSANI_PATH,
+    title: titles.psani(),
+    description: PSANI_INTRO,
+    crumbs: [home, ['Psaní', PSANI_PATH]],
+    body: `<div class="page" style="${cz}">${bar('✏️ Psaní', '/')}<div class="blocks approach-about"><p>${esc(PSANI_INTRO)}</p></div>`
+      + parts.map(([part, label]) => `<section class="sec"><h2 class="label">${esc(label)}</h2><div class="list">`
+        + (part === 'predskolaci' ? `<a class="row map-mode" href="${PSANI_PATH}/jmeno"><span class="txt"><b>Moje jméno</b><small>napiš své jméno – tiskacím, nebo psacím písmem</small></span></a>` : '')
+        + PSANI_LESSONS.filter((l) => l.part === part).map((l) => `<a class="row map-mode" href="${esc(`${PSANI_PATH}/${l.id}`)}"><span class="txt"><b>${esc(l.title)}</b><small>${esc(`${l.who} · ${l.hint}`)}</small></span></a>`).join('')
+        + '</div></section>').join('')
+      + `<p class="muted ps-note">Nejlíp se píše na tabletu perem (Apple Pencil) nebo prstem. Psaní potřebuje JavaScript.</p></div>${tabbar('games')}`,
+  })
+  for (const l of PSANI_LESSONS) {
+    const path = `${PSANI_PATH}/${l.id}`
+    out.push({
+      path,
+      title: titles.psaniLesson(l.title),
+      description: `${l.title} (${l.who}): ${l.items.map((it) => it.label).join(', ')}. Obtáhni, napiš podle teček a pak sám – prstem nebo perem na tabletu.`,
+      crumbs: [home, ['Psaní', PSANI_PATH], [l.title, path]],
+      body: `<div class="page" style="${cz}">${bar(l.title, PSANI_PATH, [['Psaní', PSANI_PATH]])}<p class="muted lead">${esc(`${l.who} · ${l.hint}`)}</p>`
+        + `<a class="btn block ps-go" href="${esc(`${path}/1`)}" rel="nofollow">Začít psát</a>`
+        + `<div class="list">${l.items.map((it, i) => `<a class="row map-mode" href="${esc(`${path}/${i + 1}`)}" rel="nofollow"><span class="txt"><b>${esc(it.label)}</b></span></a>`).join('')}</div></div>${tabbar('games')}`,
+    })
+  }
   return out
 }
 

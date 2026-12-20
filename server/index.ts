@@ -11,6 +11,7 @@ import { EXAM } from '../src/exam'
 import { isMode, mapById, MAPS_PATH } from '../src/maps'
 import { ELEMENTS_PATH, isMode as isElementsMode, setById } from '../src/chem'
 import { CROSSWORD_PATH, levelById as crosswordLevel } from '../src/crossword'
+import { lessonById as psaniLesson, NAME_MAX as PSANI_NAME_MAX, PSANI_PATH } from '../src/psani'
 import { embed, encoded, file as contentFile, pageHtml, release, startContent } from './content'
 import { render, robots, sitemap } from './pages'
 import { parseReport } from './report'
@@ -47,6 +48,10 @@ function isAppRoute(path: string) {
   if (p.length === 3 && `/${p[0]}` === MAPS_PATH) return !!mapById(p[1]) && isMode(p[2])
   // A game of Periodická tabulka: /periodicka-tabulka/zs/znacky
   if (p.length === 3 && `/${p[0]}` === ELEMENTS_PATH) return !!setById(p[1]) && isElementsMode(p[2])
+  // Psaní: Moje jméno (/psani/jmeno, its items /psani/jmeno/<n>: the name is only in the device) and writing an item
+  // of a lesson (/psani/mala-1/3).
+  if (`/${p[0]}` === PSANI_PATH && p[1] === 'jmeno') return p.length === 2 || (p.length === 3 && /^[1-9]\d?$/.test(p[2]) && Number(p[2]) <= PSANI_NAME_MAX + 1)
+  if (p.length === 3 && `/${p[0]}` === PSANI_PATH) { const l = psaniLesson(p[1]); return !!l && /^[1-9]\d*$/.test(p[2]) && Number(p[2]) <= l.items.length }
   // A crossword of Matematické křížovky: /matematicke-krizovky/do20
   if (p.length === 2 && `/${p[0]}` === CROSSWORD_PATH) return !!crosswordLevel(p[1])
   // Practice test and the timed simulation of one part of the entrance exam: /prijimacky/matematika/test, …/simulace
