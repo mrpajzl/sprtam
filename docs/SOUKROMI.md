@@ -19,6 +19,7 @@ Aplikace používá úložiště prohlížeče (`localStorage`). Data v něm vid
 | `sprtam:profiles` | Jen když se na zařízení učí víc dětí: jména (přezdívky) a obrázky profilů a kdo se učí teď. | [`src/profiles.ts`](../src/profiles.ts) |
 | `sprtam:switching` | Jen na okamžik při přepínání profilu, aby ostatní otevřené záložky přestaly ukládat a načetly se znovu. | [`src/profiles.ts`](../src/profiles.ts) |
 | `sprtam:psani` | Nejlepší výsledek (0–100 %) každého písmene, slova a cviku ve hře Psaní, např. `mala-1/e`, a písmen tvého jména (`jmeno/tiskaci-E`, smažou se, když jméno změníš). Tahy, které napíšeš, se neukládají; jméno samo v rekordech není. | [`src/psani/index.ts`](../src/psani/index.ts) |
+| `sprtam-psani-zvuk` | `0`, pokud sis ve hře Psaní vypnul zvuky. | [`src/psani/sound.ts`](../src/psani/sound.ts) |
 | `sprtam-psani-jmeno` | Jméno, které píšeš ve hře Psaní (*Moje jméno*), a jestli tiskacím, nebo psacím písmem. Neposílá se nikam, ani v adrese stránky. | [`src/screens/Psani.tsx`](../src/screens/Psani.tsx) |
 | `sprtam:profile:<id>` | Odložená data ostatních profilů: jejich `sprtam:progress`, `sprtam:resume`, `sprtam:mapy`, `sprtam:prvky`, `sprtam:krizovky`, `sprtam:neuronka`, `sprtam:psani`, `sprtam-psani-jmeno`, `sprtam-obor`, `sprtam-approach` a `sprtam-jazyk`. Smazáním profilu zmizí. | [`src/profiles.ts`](../src/profiles.ts) |
 | `sprtam-reading` | Nastavení čtení a ovládání, pokud sis ho změnil: velikost písma, víc místa, písmo pro snadné čtení, vypnuté klávesové zkratky. | [`src/reading.ts`](../src/reading.ts) |

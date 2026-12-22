@@ -1393,3 +1393,40 @@ button.cw-cell.blank { cursor: pointer; }
 .ps-verdict .big-stars { margin: 0; transform: scale(0.75); }
 .ps-tip { font-weight: 700; color: var(--ink-2); text-align: center; margin-top: -4px; }
 @media (max-height: 560px) { .ps-stages, .ps-hero { display: none; } .ps-model { height: 56px; } }
+/* Feedback after every stroke: the message in colour (a wrong one shakes; the pad never moves, it would bend the
+   next stroke), a ring pulsing at the start of the stroke on turn, stars where a good stroke ended, a red ring where
+   one went wrong. */
+.ps-ask b.ps-note-ok { color: var(--ok); animation: ps-pop 0.28s var(--ease); }
+.ps-ask b.ps-note-bad { color: var(--bad); animation: ps-shake 0.36s ease-in-out; }
+.ps-streak {
+  margin-left: auto; font-style: normal; font-family: var(--mono); font-size: 0.72rem; font-weight: 800; padding: 4px 9px; border-radius: 7px;
+  background: color-mix(in oklab, var(--accent) 18%, var(--key)); color: var(--accent-ink); animation: ps-pop 0.3s var(--ease);
+}
+.ps-streak::before { content: '★ '; color: #f5b301; }
+/* The dot of the stroke on turn, over the ink (it may start where written ink lies), with a ring pulsing out. */
+.ps-start {
+  position: absolute; width: var(--r); height: var(--r); transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  display: grid; place-items: center; background: var(--ok); color: #fff; font: 800 calc(var(--r) * 0.52) / 1 system-ui, sans-serif;
+}
+.ps-start::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; box-shadow: 0 0 0 3px var(--ok); opacity: 0; animation: ps-ring 1.3s ease-out 0.25s infinite; }
+.ps-burst { position: absolute; width: 0; height: 0; pointer-events: none; }
+.ps-star {
+  position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; background: #f5b301; opacity: 0;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  animation: ps-fly 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) var(--d) forwards;
+}
+.ps-star.done { width: 18px; height: 18px; left: -9px; top: -9px; }
+.ps-star:nth-child(3n) { background: var(--ok); }
+.ps-star.done:nth-child(4n + 1) { background: var(--accent); }
+.ps-miss { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; box-shadow: 0 0 0 3px var(--bad); animation: ps-miss 0.8s ease-out forwards; }
+.ps-seen { margin: -4px 0 4px; padding: 6px 12px; border-radius: 999px; font-weight: 750; font-size: 0.95rem; background: var(--ok-bg); color: var(--ok); text-align: center; }
+.ps-seen.bad { background: var(--bad-bg); color: var(--bad); }
+@keyframes ps-pop { from { transform: scale(0.92); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes ps-ring { 0% { transform: scale(0.55); opacity: 0.9; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes ps-fly { 0% { transform: translate(0, 0) scale(0.4) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(120deg); opacity: 0; } }
+@keyframes ps-miss { 0% { transform: scale(0.4); opacity: 1; } 60% { opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes ps-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 90% { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ps-start::after, .ps-star, .ps-ask b.ps-note-ok, .ps-ask b.ps-note-bad, .ps-streak { animation: none; }
+  .ps-miss { animation-duration: 0.01s; }
+}

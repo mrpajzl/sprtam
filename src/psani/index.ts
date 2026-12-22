@@ -8,7 +8,9 @@ import { resample, SLANT, write, writable, type Pt, type Script, type Written } 
 //
 // Každé písmeno se píše ve třech krocích: obtáhni (předloha s puntíkem a šipkou, kde začít), podle teček a sám
 // (vzor je nahoře, linky prázdné). Hodnocení porovná, kolik předlohy tah pokryl a kolik tahu leží na předloze
-// (src/psani/index.ts evaluate), takže nezáleží na tloušťce čáry ani na drobném chvění ruky.
+// (src/psani/index.ts evaluate), takže nezáleží na tloušťce čáry ani na drobném chvění ruky. Při obtahování a podle
+// teček se navíc hodnotí každý tah hned po zvednutí pera (src/psani/strokes.ts) a u písmen pozná malá neuronová síť,
+// jestli je napsané opravdu to písmeno (src/psani/recognize.ts).
 //
 // Písmo (tahy, pořadí, napojování) je v src/psani/font.ts. Bez API prohlížeče, testy: scripts/psani-test.ts.
 
@@ -266,9 +268,6 @@ export function evaluate(w: Written, ink: Pt[][], stage: Stage): Verdict {
   }
   return { pct: Math.round(pct * 100), cover, prec, reversed, dx, fit: { left: left0, k, dx, dy } }
 }
-
-/** Good enough to finish without „Hotovo“: the whole model covered, little ink beside it. */
-export const complete = (v: Verdict) => v.cover >= 0.97 && v.prec >= 0.9
 
 export const verdictText = (pct: number) => (pct >= 90 ? 'Krásně napsané!' : pct >= 70 ? 'Dobře!' : pct >= 40 ? 'Skoro. Zkus to ještě jednou.' : 'Tohle ještě nebylo ono. Zkus to znovu.')
 

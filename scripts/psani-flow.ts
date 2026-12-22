@@ -84,7 +84,88 @@ check(true, '„Další úkol“ goes to the next letter')
 const rec = await p.evaluate(() => JSON.parse(localStorage.getItem('sprtam:psani') ?? '{}'))
 check(rec['mala-1/i'] >= 80, `the result of the letter is saved (${rec['mala-1/i']})`)
 
+
+// 1b. Every stroke is judged as the pen lifts: green when it counts, red where it went wrong, and a stroke that does
+//     not count goes away. Printed T: stroke 2 first (out of order), then 1 and 2.
+/** Pixels of the ink canvas in the green (ok) and red (bad) of the theme. */
+const tones = () => p.evaluate(`(() => {
+  const c = document.querySelectorAll('.ps-pad canvas')[1], g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data
+  const cs = getComputedStyle(document.querySelector('.ps-board'))
+  const rgb = (v) => { const e = document.createElement('i'); e.style.color = v; document.body.append(e); const m = getComputedStyle(e).color.match(/\\d+/g).map(Number); e.remove(); return m }
+  const ok = rgb(cs.getPropertyValue('--ok')), bad = rgb(cs.getPropertyValue('--bad'))
+  let o = 0, b = 0
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 200) continue
+    const near = (q) => Math.abs(d[i] - q[0]) + Math.abs(d[i + 1] - q[1]) + Math.abs(d[i + 2] - q[2]) < 40
+    if (near(ok)) o++; else if (near(bad)) b++
+  }
+  return { ok: o, bad: b }
+})()`) as Promise<{ ok: number; bad: number }>
+const note = () => p.locator('.ps-ask b').textContent()
+const tIndex = lessonById('tiskaci')!.items.findIndex((x) => x.id === 'T') + 1
+await p.goto(`${base}/psani/tiskaci/${tIndex}`)
+await p.waitForSelector('.ps-pad canvas')
+const T = write('T', 'tiskaci')
+check((await ask())?.includes('tah 1 z 2') ?? false, 'the task says which stroke is on turn')
+check(await p.locator('.ps-start').count() === 1, 'a ring pulses at the start of the stroke on turn')
+await draw([T.strokes[1]], T, 'tiskaci')
+await p.waitForTimeout(150)
+check((await note())?.includes('Nejdřív tah číslo 1') ?? false, `stroke 2 first: told to write stroke 1 first (${await note()})`)
+check(await p.locator('.ps-note-bad').count() === 1 && await p.locator('.ps-miss').count() === 1, 'the message is red and a red ring shows where')
+const t1 = await tones()
+check(t1.bad > 50, `the stroke that does not count is red (${t1.bad} red px)`)
+await shot('stroke-bad')
+await p.waitForTimeout(1700)
+check((await tones()).bad === 0 && await p.getByRole('button', { name: 'Hotovo' }).isDisabled(), 'after a moment it goes away')
+await draw([T.strokes[0]], T, 'tiskaci')
+await p.waitForTimeout(150)
+const t2 = await tones()
+check(t2.ok > 50 && t2.bad === 0, `stroke 1 counts: green, no red (${t2.ok} green, ${t2.bad} red)`)
+check(await p.locator('.ps-note-ok').count() === 1 && await p.locator('.ps-star').count() > 0, `praise and stars (${await note()})`)
+check((await ask())?.includes('tah 2 z 2') ?? false, 'now stroke 2 is on turn')
+await shot('stroke-ok')
+// Stroke 2 from the wrong end: backwards.
+await draw([[...T.strokes[1]].reverse()], T, 'tiskaci')
+await p.waitForTimeout(150)
+check((await note())?.includes('obráceně') ?? false, `stroke 2 backwards is noticed (${await note()})`)
+// A new stroke clears the bad one at once; stroke 2 the right way finishes the letter by itself.
+await draw([T.strokes[1]], T, 'tiskaci')
+await p.waitForSelector('.ps-verdict', { timeout: 3000 }).catch(() => {})
+check(await starsOn() === 3, `both strokes right: three stars without „Hotovo“ (${await starsOn()})`)
+check((await p.locator('.ps-seen').textContent())?.includes('poznal písmeno T') ?? false, 'the network recognised the T')
+await shot('stroke-done')
+// A wobble off the band: the stroke counts, the wobble is red.
+await p.goto(`${base}/psani/mala-1/9`)
+await p.waitForSelector('.ps-pad canvas')
+const L = model(lessonById('mala-1')!.items[8])
+check(lessonById('mala-1')!.items[8].id === 'l', 'mala-1/9 is l')
+await draw([L.strokes[0].map(([x, y], k) => (k > 25 && k < 33 ? [x + 0.4, y] : [x, y]) as Pt)], L, 'psaci')
+await p.waitForTimeout(150)
+const t3 = await tones()
+check(t3.ok > 50 && t3.bad > 5, `a wobble: green with red where it went off (${t3.ok} green, ${t3.bad} red)`)
+check((await note())?.includes('kousek ti ujel') ?? false, `and the message says so (${await note()})`)
+await shot('stroke-wobble')
+// „Napiš sám“: another letter than the one wanted is noticed by the network.
+await p.goto(`${base}/psani/mala-1/9`)
+await p.waitForSelector('.ps-pad canvas')
+for (let k = 0; k < 2; k++) {
+  await draw(L.strokes, L, 'psaci')
+  await p.waitForSelector('.ps-verdict', { timeout: 3000 }).catch(() => {})
+  await p.getByRole('button', { name: 'Dál' }).click()
+}
+check((await ask())?.includes('napiš sám') ?? false, 'l: on its own')
+const e = write('e', 'psaci')
+await draw(e.strokes, L, 'psaci')
+await p.getByRole('button', { name: 'Hotovo' }).click()
+check(await starsOn() <= 1, `e written for l gets at most one star (${await starsOn()})`)
+check((await p.locator('.ps-seen.bad').textContent())?.includes('spíš jako e') ?? false, `the network says it looks like e (${await p.locator('.ps-seen').textContent()})`)
+const t4 = await tones()
+check(t4.bad > 50 && t4.ok < 5, `another letter: the ink is red (${t4.ok} green, ${t4.bad} red)`)
+await shot('own-wrong')
+
 // 2. „Ukaž mi“ animates the model; „Smazat“ clears.
+await p.goto(`${base}/psani/mala-1/2`)
+await p.waitForSelector('.ps-pad canvas')
 await p.getByRole('button', { name: 'Ukaž mi' }).click()
 await p.waitForTimeout(800)
 await shot('demo')
@@ -149,6 +230,7 @@ await shot('done')
 
 // 6. Unknown places, the home of the game, dark theme, a phone.
 await p.goto(`${base}/psani/nic/1`)
+await p.waitForSelector('.empty', { timeout: 3000 }).catch(() => {})
 check(await p.locator('.empty').count() === 1, 'an unknown lesson says so')
 await p.goto(`${base}/psani`)
 await p.waitForSelector('.map-mode')
