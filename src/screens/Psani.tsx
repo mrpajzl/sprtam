@@ -2,9 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { subjectMeta } from '../content/curriculum'
 import { shown, type Pt, type Script, type Written } from '../psani/font'
 import {
-  bestKey, cleanName, complete, evaluate, lessonById, lessonFor, lessonScore, LESSONS, model, NAME_KEY, NAME_MAX, nameLesson,
+  bestKey, cleanName, evaluate, lessonById, lessonFor, lessonScore, LESSONS, model, NAME_KEY, NAME_MAX, nameLesson,
   PSANI_INTRO, PSANI_PATH, saveBest, STAGES, TOLERANCE, unwritable, useBest, verdictText, type Item, type Lesson, type NameSetting, type Stage, type Verdict,
 } from '../psani'
+import { guess, loadNet, type Guess, type Net } from '../psani/recognize'
+import { sound, setSound, soundOn } from '../psani/sound'
+import { allWritten, judgeStroke, marksOnModel, startProgress, type Mistake, type Progress } from '../psani/strokes'
 import { activeProfile } from '../profiles'
 import { stars, useProgress } from '../progress/store'
 import { back, go, Link } from '../router'
@@ -206,42 +209,140 @@ export function PsaniGame({ lesson, n }: { lesson: string; n: string }) {
 let lastPen = -Infinity
 const PALM_MS = 8000
 
-interface Ink { pts: Pt[]; w: number[] }
+/** A stroke of the pupil: points in units and pen widths; once judged, which points lie on the model (green) and
+ *  whether it does not count (it goes away after a moment). */
+interface Ink { pts: Pt[]; w: number[]; marks?: boolean[]; bad?: boolean }
+
+/** What the pad shows for a moment after a stroke: stars where it ended, or a red ring where it went wrong. */
+interface Fx { id: number; at: Pt; kind: 'ok' | 'bad' | 'done' }
+
+const PRAISE = ['Super!', 'Paráda!', 'Krásně!', 'Přesně tak!', 'Výborně!', 'Jen tak dál!']
+const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)]
+/** How long a stroke that does not count stays on the pad (red where it went wrong). */
+const BAD_MS = 1500
+
+/** Where writing goes on: the start of the stroke on turn, or the end of the piece of it already written. */
+function goOn(w: Written, p: Progress): Pt | null {
+  const s = w.strokes[p.k], c = p.covered[p.k]
+  if (!s) return null
+  const i = c.indexOf(false)
+  return i <= 0 ? s[0] : s[i - 1]
+}
+
+function mistakeText(m: Mistake, k: number, many: boolean): string {
+  const n = many ? ` číslo ${k + 1}` : ''
+  if (m === 'start') return many ? `Začni u zeleného puntíku ${k + 1}.` : 'Začni u zeleného puntíku.'
+  if (m === 'reversed') return 'Jedeš obráceně. Sleduj šipku.'
+  if (m === 'order') return `Nejdřív tah${n}, pak ten další.`
+  return `Tady ti to ujelo. Zkus tah${n} ještě jednou.`
+}
 
 function Writer({ lesson, title, items, i }: { lesson: string; title: string; items: Item[]; i: number }) {
   const it = items[i]
   const w = useMemo(() => model(it), [it])
   const [stage, setStage] = useState(0)
   const st: Stage = it.stages[stage]
+  /** With the model on the pad (trace, dots), every stroke is judged as the pen lifts. */
+  const live = st !== 'sam'
   const [ink, setInk] = useState<Ink[]>([])
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   /** The best result of each stage. */
   const [results, setResults] = useState<number[]>([])
   const [demo, setDemo] = useState(0) // a counter: each „Ukaž mi“ restarts the animation
   const [finished, setFinished] = useState(false)
+  const [progress, setProgress] = useState<Progress>(() => startProgress(w))
+  const [note, setNote] = useState<{ text: string; ok: boolean } | null>(null)
+  const [fx, setFx] = useState<Fx | null>(null)
+  const [streak, setStreak] = useState(0)
+  const [seen, setSeen] = useState<Guess | null>(null)
+  const [sounds, setSounds] = useState(soundOn)
   const auto = useRef(0)
+  const drop = useRef(0)
+  const prog = useRef(progress)
+  prog.current = progress
+  const row = useRef(0)
+  /** The network that recognises a single letter (loaded in the background; without it the shape alone counts). */
+  const net = useRef<Net | null>(null)
+  const single = !!it.text && [...it.text].length === 1
+  useEffect(() => { if (single) void loadNet(it.script).then((n) => { net.current = n }) }, [it])
+  useEffect(() => () => { clearTimeout(auto.current); clearTimeout(drop.current) }, [])
 
-  const check = () => {
+  const counted = (all: Ink[]) => all.filter((s) => !s.bad)
+  const judge = (all: Ink[]) => {
     clearTimeout(auto.current)
-    const v = evaluate(w, ink.map((s) => s.pts), st)
+    clearTimeout(drop.current)
+    const mine = counted(all)
+    let v = evaluate(w, mine.map((s) => s.pts), st)
+    let g: Guess | null = null
+    if (single && net.current && mine.length) {
+      // The network sees the ink where the verdict fitted it onto the lines.
+      const f = v.fit
+      const onModel = mine.map((s) => s.pts.map(([x, y]): Pt => (f ? [f.left + (x - f.left) * f.k + f.dx, 2 + (y - 2) * f.k + f.dy] : [x, y])))
+      g = guess(net.current, onModel, it.script, it.text!)
+      // Another letter than the one wanted is never two stars, however much of it lies on the model.
+      if (g.says === 'other-letter' && st !== 'obtahni') v = { ...v, pct: Math.min(v.pct, 35) }
+    }
+    const wrongLetter = g?.says === 'other-letter' && st !== 'obtahni'
+    setInk(st === 'sam' && v.fit ? mine.map((s) => ({ ...s, marks: wrongLetter ? s.pts.map(() => false) : marksOnModel(w, s.pts, v.fit!, TOLERANCE.sam) })) : mine)
+    setSeen(g)
     setVerdict(v)
+    setNote(null)
     setResults((r) => { const c = [...r]; c[stage] = Math.max(c[stage] ?? 0, v.pct); return c })
+    if (v.pct >= 70) sound.done()
   }
-  // Tracing that covers the whole model finishes by itself shortly after the pen lifts.
+  const check = () => judge(ink)
+
   const onStroke = (all: Ink[]) => {
     if (judged.current) return // a stroke that ended after „Hotovo“
-    setInk(all)
     clearTimeout(auto.current)
-    if (st === 'sam') return
-    const v = evaluate(w, all.map((s) => s.pts), st)
-    if (complete(v)) auto.current = window.setTimeout(() => { setVerdict(v); setResults((r) => { const c = [...r]; c[stage] = Math.max(c[stage] ?? 0, v.pct); return c }) }, 650)
+    if (!live) { setInk(all); return }
+    const s = all[all.length - 1]
+    const before = prog.current
+    const j = judgeStroke(w, before, s.pts, st)
+    // A tap where no dot is meant: nothing happens.
+    if (s.pts.length <= 2 && !j.ok) { setInk(all.slice(0, -1)); return }
+    const next = [...all.slice(0, -1), { ...s, marks: j.marks, bad: !j.ok }]
+    setInk(next)
+    const many = w.strokes.length > 1
+    const id = performance.now()
+    if (j.ok) {
+      setProgress(j.progress)
+      prog.current = j.progress
+      const n = ++row.current
+      setStreak(n)
+      const end = s.pts[s.pts.length - 1]
+      const wobbly = j.marks.filter((x) => !x).length >= Math.max(3, j.marks.length * 0.04)
+      const praise = wobbly ? 'Dobře! Jen kousek ti ujel.' : pick(PRAISE)
+      if (allWritten(w, j.progress)) {
+        setFx({ id, at: end, kind: 'done' })
+        setNote({ text: praise, ok: true })
+        auto.current = window.setTimeout(() => judge(next), 600)
+      } else {
+        setFx({ id, at: end, kind: 'ok' })
+        sound.ok(n)
+        setNote({ text: !j.finished ? 'Dobře, pokračuj!' : many ? `${praise} Teď tah číslo ${j.progress.k + 1}.` : praise, ok: true })
+      }
+    } else {
+      row.current = 0
+      setStreak(0)
+      sound.bad()
+      setFx({ id, at: j.at ?? s.pts[0], kind: 'bad' })
+      setNote({ text: mistakeText(j.mistake!, before.k, many), ok: false })
+      clearTimeout(drop.current)
+      drop.current = window.setTimeout(() => setInk((cur) => cur.filter((x) => !x.bad)), BAD_MS)
+    }
   }
-  useEffect(() => () => clearTimeout(auto.current), [])
+  // A new stroke: the one that did not count goes at once.
+  const onStart = () => { sound.warm(); clearTimeout(auto.current); clearTimeout(drop.current); setInk((cur) => (cur.some((x) => x.bad) ? cur.filter((x) => !x.bad) : cur)) }
 
   const judged = useRef(false)
   judged.current = !!verdict
   const [cleared, setCleared] = useState(0)
-  const again = () => { clearTimeout(auto.current); setInk([]); setVerdict(null) }
+  const again = () => {
+    clearTimeout(auto.current); clearTimeout(drop.current)
+    setInk([]); setVerdict(null); setSeen(null); setNote(null); setFx(null)
+    setProgress(startProgress(w)); prog.current = startProgress(w)
+  }
   const erase = () => { again(); setCleared((c) => c + 1) }
   const next = () => {
     if (stage + 1 < it.stages.length) { setStage(stage + 1); again(); return }
@@ -258,9 +359,11 @@ function Writer({ lesson, title, items, i }: { lesson: string; title: string; it
       speechSynthesis.speak(u)
     } catch { /* no speech */ }
   }
+  const toggleSound = () => { setSound(!sounds); setSounds(!sounds); if (!sounds) sound.ok() }
 
   if (finished) return <div class="page" style={STYLE}><LessonDone lesson={lesson} title={title} items={items} /></div>
   const s = STAGES[st]
+  const many = w.strokes.length > 1
   return (
     <div class="page game ps-game" style={STYLE}>
       <div class="qtop">
@@ -268,19 +371,28 @@ function Writer({ lesson, title, items, i }: { lesson: string; title: string; it
         <div class="steps-meter" role="img" aria-label={`Úkol ${i + 1} z ${items.length}`}>
           {items.map((_, k) => <i key={k} class={k < i ? 'done' : k === i ? 'now' : ''} />)}
         </div>
+        <button class="icon-btn" onClick={toggleSound} aria-label="Zvuky" aria-pressed={sounds} title={sounds ? 'Zvuky zapnuté' : 'Zvuky vypnuté'}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" />{!sounds && <path d="M3 3l18 18" />}</svg>
+        </button>
         {typeof speechSynthesis !== 'undefined' && <button class="icon-btn" onClick={say} aria-label="Přečíst úkol" title="Přečíst úkol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11" /></svg></button>}
       </div>
       <div class="map-ask ps-ask" aria-live="polite">
-        <small>{it.label} · {stage + 1}/{it.stages.length} {s.title.toLowerCase()}</small>
-        <b>{verdict ? verdictText(verdict.pct) : s.hint}</b>
+        <small>{it.label} · {stage + 1}/{it.stages.length} {s.title.toLowerCase()}{live && many && !verdict ? ` · tah ${Math.min(progress.k + 1, w.strokes.length)} z ${w.strokes.length}` : ''}</small>
+        <b key={`${note?.text}${fx?.id ?? ''}`} class={note ? (note.ok ? 'ps-note-ok' : 'ps-note-bad') : ''}>{verdict ? verdictText(verdict.pct) : note?.text ?? s.hint}</b>
       </div>
-      <div class="ps-stages" aria-hidden="true">{it.stages.map((x, k) => <span key={x} class={k < stage ? 'done' : k === stage ? 'now' : ''}>{STAGES[x].title}</span>)}</div>
+      <div class="ps-stages" aria-hidden="true">
+        {it.stages.map((x, k) => <span key={x} class={k < stage ? 'done' : k === stage ? 'now' : ''}>{STAGES[x].title}</span>)}
+        {streak >= 3 && <em key={streak} class="ps-streak">{streak}× v řadě</em>}
+      </div>
       {st === 'sam' && <div class="ps-model"><small>Vzor</small><WrittenSvg w={w} script={it.script} /></div>}
-      <Pad w={w} script={it.script} stage={st} ink={ink} onStart={() => clearTimeout(auto.current)} onStroke={onStroke} locked={!!verdict} demo={demo} cleared={cleared} shownModel={verdict ? verdict.fit ?? null : null} />
+      <Pad w={w} script={it.script} stage={st} ink={ink} onStart={onStart} onStroke={onStroke} locked={!!verdict || (live && allWritten(w, progress))} demo={demo} cleared={cleared}
+        shownModel={verdict && st === 'sam' ? verdict.fit ?? null : null} turn={live && !verdict ? progress.k : null} from={live ? goOn(w, progress) : null} fx={fx} />
       {verdict ? (
         <div class="ps-verdict">
           <BigStars n={stars(verdict.pct)} />
-          {verdict.reversed && verdict.pct >= 40 && <p class="ps-tip">Příště začni u zeleného puntíku a jeď po šipce.</p>}
+          {seen?.says === 'other-letter' && st !== 'obtahni' ? <p class="ps-seen bad">Vypadá to spíš jako {shown(seen.ch, it.script)}. Podívej se na vzor.</p>
+            : seen?.says === 'match' && verdict.pct >= 40 ? <p class="ps-seen">Počítač poznal písmeno {shown(it.text!, it.script)} ✓</p>
+            : verdict.reversed && verdict.pct >= 40 ? <p class="ps-tip">Příště začni u zeleného puntíku a jeď po šipce.</p> : null}
           <div class="ps-actions">
             <button class={`btn ${verdict.pct >= 40 ? 'ghost' : ''}`} onClick={again}>Znovu</button>
             <button class={`btn ${verdict.pct >= 40 ? '' : 'ghost'}`} onClick={next}>{stage + 1 < it.stages.length ? 'Dál' : i + 1 < items.length ? 'Další úkol' : 'Hotovo'}</button>
@@ -290,7 +402,7 @@ function Writer({ lesson, title, items, i }: { lesson: string; title: string; it
         <div class="ps-actions">
           <button class="btn ghost ps-demo" onClick={() => { clearTimeout(auto.current); setDemo((d) => d + 1) }}><IPlay /> Ukaž mi</button>
           <button class="btn ghost" onClick={erase} disabled={!ink.length}>Smazat</button>
-          <button class="btn" onClick={check} disabled={!ink.length}>Hotovo</button>
+          <button class="btn" onClick={check} disabled={!counted(ink).length}>Hotovo</button>
         </div>
       )}
     </div>
@@ -326,12 +438,18 @@ interface Frame { u: number; ox: number; oy: number; wpx: number; hpx: number }
 /** The lines a script is written on (y in units) and the vertical room the pad shows. */
 const linesOf = (script: Script) => (script === 'tiskaci' ? { ys: [0, 1, 2], base: 2, top: -0.65, bottom: 2.45 } : { ys: [0, 1, 2, 3], base: 2, top: -0.35, bottom: 3.3 })
 
-function Pad({ w, script, stage, ink, onStart, onStroke, locked, demo, cleared, shownModel }: {
+function Pad({ w, script, stage, ink, onStart, onStroke, locked, demo, cleared, shownModel, turn, from, fx }: {
   w: Written; script: Script; stage: Stage; ink: Ink[]; onStart: () => void; onStroke: (all: Ink[]) => void; locked: boolean; demo: number
   /** Counts „Smazat“ presses. */
   cleared: number
   /** After the verdict: the model drawn over the ink, where the ink was fitted onto it (Verdict.fit). */
   shownModel: Verdict['fit'] | null
+  /** The model stroke to write now (strokes judged one by one), or null. */
+  turn: number | null
+  /** Where to write on: the start of the stroke on turn, or where its first piece ended. */
+  from: Pt | null
+  /** The effect after the last stroke. */
+  fx: Fx | null
 }) {
   const box = useRef<HTMLDivElement>(null)
   const bg = useRef<HTMLCanvasElement>(null)
@@ -366,7 +484,7 @@ function Pad({ w, script, stage, ink, onStart, onStroke, locked, demo, cleared, 
   const colors = () => {
     const cs = getComputedStyle(box.current!)
     const v = (n: string) => cs.getPropertyValue(n).trim()
-    return { ink: v('--ink'), ink3: v('--ink-3'), line: v('--line'), accent: v('--accent'), soft: v('--accent-soft'), ok: v('--ok') }
+    return { ink: v('--ink'), ink3: v('--ink-3'), line: v('--line'), accent: v('--accent'), soft: v('--accent-soft'), ok: v('--ok'), bad: v('--bad') }
   }
   const prep = (c: HTMLCanvasElement, f: Frame) => {
     const dpr = Math.min(3, devicePixelRatio || 1)
@@ -412,16 +530,21 @@ function Pad({ w, script, stage, ink, onStart, onStroke, locked, demo, cleared, 
       for (const s of w.strokes) s.forEach((p, k) => { if (k % 4 === 0 || k === s.length - 1) { const [x, y] = px(f, p); g.beginPath(); g.arc(x, y, Math.max(1.6, f.u * 0.03), 0, Math.PI * 2); g.fill() } })
     }
     if (stage !== 'sam') {
-      // Where each stroke starts (green, numbered when there are more) and which way the first one goes.
+      // Where each stroke starts (green, numbered when there are more) and which way the one on turn goes. Strokes
+      // already written lose their dot; the one on turn is bigger.
       const r = Math.max(7, Math.min(13, f.u * 0.12))
+      const now = turn ?? 0
       w.strokes.forEach((s, k) => {
-        if (s.length < 2 && k > 0) return
+        if ((s.length < 2 && k > 0) || k < now) return
         const [x, y] = px(f, s[0])
+        const rr = k === now ? r * 1.15 : r * 0.85
+        g.globalAlpha = k === now ? 1 : 0.55
         g.fillStyle = col.ok
-        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill()
-        if (w.strokes.length > 1) { g.fillStyle = '#fff'; g.font = `800 ${Math.round(r * 1.2)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(k + 1), x, y + 0.5) }
+        g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill()
+        if (w.strokes.length > 1) { g.fillStyle = '#fff'; g.font = `800 ${Math.round(rr * 1.2)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(k + 1), x, y + 0.5) }
+        g.globalAlpha = 1
       })
-      arrow(g, f, w.strokes[0], col.ok)
+      if (now < w.strokes.length) arrow(g, f, w.strokes[now], col.ok)
     }
     // „Ukaž mi“: the pen writes the model, stroke by stroke.
     if (progress >= 0) {
@@ -459,31 +582,37 @@ function Pad({ w, script, stage, ink, onStart, onStroke, locked, demo, cleared, 
     const f = frame.current, c = fg.current
     if (!f || !c) return
     const g = prep(c, f), col = colors()
-    g.strokeStyle = col.ink
-    g.fillStyle = col.ink
-    for (const s of live.current) {
-      for (let k = 1; k < s.pts.length; k++) {
-        const [ax, ay] = px(f, s.pts[k - 1]), [bx, by] = px(f, s.pts[k])
-        g.lineWidth = s.w[k] * f.u
-        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke()
-      }
-      if (s.pts.length === 1) { const [x, y] = px(f, s.pts[0]); g.beginPath(); g.arc(x, y, (s.w[0] * f.u) / 2, 0, Math.PI * 2); g.fill() }
-    }
     if (shownModel) {
-      // The fit maps the ink onto the model; the model is drawn the other way, onto the ink.
+      // Under the ink, thin: the model where the ink was fitted onto it (the fit maps the ink onto the model, the
+      // model is drawn the other way, onto the ink).
       const { left, k, dx, dy } = shownModel
       const onInk = ([x, y]: Pt): Pt => [left + (x - dx - left) / k, 2 + (y - dy - 2) / k]
-      g.strokeStyle = col.ok
-      g.globalAlpha = 0.85
-      g.lineWidth = Math.max(2, f.u * 0.035)
+      g.strokeStyle = col.ink3
+      g.globalAlpha = 0.6
+      g.lineWidth = Math.max(2, f.u * 0.03)
+      g.setLineDash([3, 5])
       for (const s of w.strokes) { path(g, f, s, onInk); g.stroke() }
+      g.setLineDash([])
       g.globalAlpha = 1
     }
+    // Judged ink: green where it lies on the model, red where it went wrong; a stroke that does not count fades.
+    const tone = (s: Ink, k: number) => (!s.marks ? col.ink : s.marks[k] ? col.ok : col.bad)
+    for (const s of live.current) {
+      g.globalAlpha = s.bad ? 0.8 : 1
+      for (let k = 1; k < s.pts.length; k++) {
+        const [ax, ay] = px(f, s.pts[k - 1]), [bx, by] = px(f, s.pts[k])
+        g.strokeStyle = tone(s, k)
+        g.lineWidth = s.w[k] * f.u * (s.marks && !s.marks[k] ? 1.25 : 1)
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke()
+      }
+      if (s.pts.length === 1) { const [x, y] = px(f, s.pts[0]); g.fillStyle = tone(s, 0); g.beginPath(); g.arc(x, y, (s.w[0] * f.u) / 2, 0, Math.PI * 2); g.fill() }
+    }
+    g.globalAlpha = 1
   }
 
   // A demo still running would keep painting the previous stage.
   useEffect(() => () => cancelAnimationFrame(anim.current), [stage, w])
-  useEffect(() => { paintBg() }, [size, stage, w])
+  useEffect(() => { paintBg() }, [size, stage, w, turn])
   useEffect(() => { if (drawing.current === null) { live.current = ink; paintFg() } }, [ink, size, shownModel])
   // „Smazat“ pressed while a stroke is still being written (a second finger): that stroke goes too.
   useEffect(() => { if (cleared) { drawing.current = null; live.current = []; paintFg() } }, [cleared])
@@ -492,7 +621,7 @@ function Pad({ w, script, stage, ink, onStart, onStroke, locked, demo, cleared, 
     const mo = new MutationObserver(() => { paintBg(); paintFg() })
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     return () => mo.disconnect()
-  }, [size, stage, w, shownModel])
+  }, [size, stage, w, shownModel, turn])
 
   useEffect(() => {
     if (!demo) return
@@ -526,6 +655,8 @@ function Pad({ w, script, stage, ink, onStart, onStroke, locked, demo, cleared, 
     } else if (e.pointerType === 'touch' && performance.now() - lastPen < PALM_MS) return
     if (drawing.current !== null) return
     onStart()
+    // The stroke that did not count goes as soon as the next one starts.
+    if (live.current.some((s) => s.bad)) { live.current = live.current.filter((s) => !s.bad); paintFg() }
     drawingTouch.current = e.pointerType === 'touch'
     e.preventDefault()
     try { fg.current!.setPointerCapture(e.pointerId) } catch { /* a pointer the browser no longer tracks */ }
@@ -554,7 +685,7 @@ function Pad({ w, script, stage, ink, onStart, onStroke, locked, demo, cleared, 
     if (e.pointerType === 'pen') lastPen = performance.now()
     if (drawing.current !== e.pointerId) return
     drawing.current = null
-    onStroke(live.current.map((s) => ({ pts: s.pts.slice(), w: s.w.slice() })))
+    onStroke(live.current.map((s) => ({ ...s, pts: s.pts.slice(), w: s.w.slice() })))
   }
 
   return (
@@ -564,7 +695,26 @@ function Pad({ w, script, stage, ink, onStart, onStroke, locked, demo, cleared, 
         <canvas ref={fg} role="img" aria-label={ink.length ? 'Tvoje písmo' : 'Plocha na psaní: piš prstem, perem nebo myší'}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
           onContextMenu={(e) => e.preventDefault()} />
+        {size && turn !== null && from && !locked && <span key={`start-${turn}-${from[0]}`} class="ps-start" style={{ ...spot(size, from), '--r': `${2 * Math.max(7, Math.min(13, size.u * 0.12)) * 1.15}px` }} aria-hidden="true">{w.strokes.length > 1 && from === w.strokes[turn][0] ? turn + 1 : ''}</span>}
+        {size && fx && <Burst key={fx.id} fx={fx} style={spot(size, fx.at)} />}
       </div>
     </div>
+  )
+}
+
+/** A point of the pad (units) as CSS position. */
+const spot = (f: Frame, [x, y]: Pt) => ({ left: `${(x - f.ox) * f.u}px`, top: `${(y - f.oy) * f.u}px` })
+
+/** Stars flying out where a good stroke ended (more of them when the letter is done), or a red ring at a mistake. */
+function Burst({ fx, style }: { fx: Fx; style: Record<string, string> }) {
+  if (fx.kind === 'bad') return <span class="ps-burst" style={style} aria-hidden="true"><i class="ps-miss" /></span>
+  const n = fx.kind === 'done' ? 12 : 6
+  return (
+    <span class="ps-burst" style={style} aria-hidden="true">
+      {Array.from({ length: n }, (_, k) => {
+        const a = (k / n) * Math.PI * 2 + (fx.id % 1), d = (fx.kind === 'done' ? 70 : 40) + (k % 3) * 12
+        return <i key={k} class={`ps-star ${fx.kind}`} style={{ '--dx': `${Math.cos(a) * d}px`, '--dy': `${Math.sin(a) * d}px`, '--d': `${k * 18}ms` }} />
+      })}
+    </span>
   )
 }

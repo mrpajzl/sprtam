@@ -2,6 +2,10 @@
 // Run: npx tsx scripts/psani-test.ts
 import { CHARS, write, type Pt, type Script } from '../src/psani/font'
 import { cleanName, evaluate, LESSONS, model, nameLesson, unwritable, type Stage } from '../src/psani/index'
+import { guess, unpack, type Packed } from '../src/psani/recognize'
+import psaciNet from '../src/psani/model/psaci.json'
+import tiskaciNet from '../src/psani/model/tiskaci.json'
+import { allWritten, judgeStroke, startProgress, type Judgement, type Progress } from '../src/psani/strokes'
 
 let failed = 0
 const ok = (cond: boolean, msg: string) => { if (!cond) { failed++; console.log('✗', msg) } }
@@ -101,6 +105,90 @@ ok(ema.map((x) => x.text).join(',') === 'E,M,A,EMA', 'the printed name lesson: E
 ok(nameLesson('Anna', 'psaci').map((x) => x.id).join(',') === 'psaci-A,psaci-n,psaci-a,psaci-*', 'the cursive name lesson: every letter once')
 ok(unwritable('Zoë', 'psaci').join('') === 'ë' && unwritable('Kristýna Nováková', 'psaci').length === 0, 'unwritable characters are reported')
 ok(nameLesson('Kristýna Nováková', 'tiskaci').every((it) => model(it).strokes.length > 0), 'a long name with a space is written')
+
+
+// 8. Every stroke is judged as soon as the pen lifts (src/psani/strokes.ts): the model written stroke by stroke in
+//    order counts, all green; shaky still counts; backwards, beside the model, from the middle or out of order not.
+const run = (w: ReturnType<typeof model>, strokes: Pt[][], st: Stage) => {
+  let pr: Progress = startProgress(w)
+  const js: Judgement[] = []
+  for (const s of strokes) { const j = judgeStroke(w, pr, s, st); js.push(j); pr = j.progress }
+  return { js, pr }
+}
+let judged = 0
+for (const l of LESSONS) {
+  for (const it of l.items) {
+    const w = model(it)
+    for (const st of it.stages.filter((x) => x !== 'sam')) {
+      const a = run(w, w.strokes, st)
+      ok(a.js.every((j) => j.ok && j.marks.every(Boolean)) && allWritten(w, a.pr), `${l.id}/${it.id} ${st}: the model, stroke by stroke, is all green (${a.js.map((j) => j.ok ? '✓' : j.mistake).join(' ')})`)
+      const b = run(w, jitter(w.strokes, 0.06), st)
+      ok(b.js.every((j) => j.ok) && allWritten(w, b.pr), `${l.id}/${it.id} ${st}: a shaky hand counts (${b.js.map((j) => j.ok ? '✓' : j.mistake).join(' ')})`)
+      judged++
+    }
+    const w0 = w.strokes[0]
+    if (w0.length > 12) {
+      const back = judgeStroke(w, startProgress(w), [...w0].reverse(), 'obtahni')
+      const closed = Math.hypot(w0[0][0] - w0[w0.length - 1][0], w0[0][1] - w0[w0.length - 1][1]) < 0.3
+      ok(!back.ok && (back.mistake === 'reversed' || closed), `${l.id}/${it.id}: the first stroke backwards is a mistake (${back.ok ? 'ok' : back.mistake})`)
+      const off = judgeStroke(w, startProgress(w), w0.map(([x, y]) => [x + 0.4, y + 0.4] as Pt), 'obtahni')
+      ok(!off.ok, `${l.id}/${it.id}: beside the model does not count (${off.ok ? 'ok' : off.mistake})`)
+      const half = Math.floor(w0.length / 2)
+      const mid = judgeStroke(w, startProgress(w), w0.slice(half), 'obtahni')
+      // (unless halfway is where the stroke crosses its first half, as in 8)
+      const crosses = w0.slice(0, half - 8).some((q) => Math.hypot(q[0] - w0[half][0], q[1] - w0[half][1]) < 0.2)
+      ok(crosses || (!mid.ok && mid.mistake === 'start'), `${l.id}/${it.id}: starting halfway is noticed (${mid.ok ? 'ok' : mid.mistake})`)
+      // Starting a little after the dot, in two pieces: the second piece goes on where the first ended.
+      const late = judgeStroke(w, startProgress(w), w0.slice(5, half + 1), 'obtahni')
+      const late2 = judgeStroke(w, late.progress, w0.slice(half), 'obtahni')
+      ok(late.ok && late2.ok && late2.finished, `${l.id}/${it.id}: a piece started a little late, then the rest (${late.ok ? '✓' : late.mistake}, ${late2.ok ? (late2.finished ? 'done' : '½') : late2.mistake})`)
+      // In two pieces: the second goes on where the first ended.
+      const p1 = judgeStroke(w, startProgress(w), w0.slice(0, half + 1), 'obtahni')
+      const p2 = judgeStroke(w, p1.progress, w0.slice(half), 'obtahni')
+      ok(p1.ok && !p1.finished && p2.ok && p2.finished, `${l.id}/${it.id}: a stroke may be written in two pieces (${p1.ok ? (p1.finished ? 'done' : '½') : p1.mistake}, ${p2.ok ? (p2.finished ? 'done' : '½') : p2.mistake})`)
+    }
+  }
+}
+// Skipping a number: the second stroke of a printed letter first.
+for (const ch of ['T', 'E', 'H', 'A']) {
+  const w = write(ch, 'tiskaci')
+  const j = judgeStroke(w, startProgress(w), w.strokes[1], 'obtahni')
+  ok(!j.ok && j.mistake === 'order' && j.stroke === 1, `${ch}: stroke 2 before stroke 1 is noticed (${j.ok ? 'ok' : j.mistake})`)
+}
+// A wobble outside the band: the stroke counts, but the wobble is red.
+{
+  const w = write('l', 'psaci'), s = w.strokes[0]
+  const bent = s.map(([x, y], i) => (i > 20 && i < 26 ? [x + 0.35, y] : [x, y]) as Pt)
+  const j = judgeStroke(w, startProgress(w), bent, 'obtahni')
+  ok(j.marks.some((m) => !m) && j.marks.filter(Boolean).length > j.marks.length * 0.8, 'a small wobble off the band shows red where it went off')
+}
+console.log(`strokes judged in ${judged} item stages`)
+
+// 9. The network (src/psani/recognize.ts) knows every single letter of the lessons as the model writes it, and
+//    shaky; it notices another letter written instead; it never calls a well-written letter another one.
+const nets = { psaci: unpack(psaciNet as Packed), tiskaci: unpack(tiskaciNet as Packed) }
+let letterItems = 0
+for (const l of [...LESSONS, { id: 'jmeno', items: [...nameLesson('Žofie Ďurišová', 'psaci'), ...nameLesson('Ťoňa Řehoř', 'tiskaci')] }]) {
+  for (const it of l.items.filter((x) => x.text && [...x.text].length === 1)) {
+    const w = model(it), net = nets[it.script]
+    const g = guess(net, w.strokes, it.script, it.text!)
+    ok(g.says === 'match', `${l.id}/${it.id}: the network knows the model (${g.says} ${g.ch} ${g.p.toFixed(2)})`)
+    for (let k = 0; k < 3; k++) {
+      const sh = guess(net, jitter(w.strokes, 0.06), it.script, it.text!)
+      ok(sh.says !== 'other-letter', `${l.id}/${it.id}: shaky is never another letter (${sh.ch} ${sh.p.toFixed(2)})`)
+    }
+    letterItems++
+  }
+}
+for (const [want, got, script] of [...wrong.filter(([a]) => a.length === 1), ['b', 'd', 'psaci'], ['d', 'b', 'psaci'], ['E', 'F', 'tiskaci'], ['M', 'N', 'tiskaci'], ['6', '9', 'tiskaci'], ['e', 'l', 'psaci'], ['n', 'm', 'psaci']] as [string, string, Script][]) {
+  const g = guess(nets[script], write(got, script).strokes, script, want)
+  ok(g.says === 'other-letter' && g.ch === got, `${got} written for ${want}: the network says ${got} (${g.says} ${g.ch} ${g.p.toFixed(2)})`)
+}
+{
+  const g = guess(nets.psaci, [Array.from({ length: 80 }, () => [rnd() * 1.2, 0.8 + rnd() * 1.4] as Pt)], 'psaci', 'a')
+  ok(g.says !== 'match', `a scribble is not an a (${g.says} ${g.ch})`)
+}
+console.log(`network checked on ${letterItems} letters`)
 
 console.log(failed ? `\n${failed} failed` : 'psani-test: all passed')
 process.exit(failed ? 1 : 0)
