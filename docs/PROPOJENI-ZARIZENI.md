@@ -137,6 +137,8 @@ Na server se kód nedostane (je za `#`). Když ho ale posíláš přes chat nebo
 3. smaže service worker a cache staré domény a přesměruje tě na novou adresu,
 4. nová adresa pokrok sloučí se svým ([`src/app.tsx`](../src/app.tsx), `MoveIn`).
 
+Takový odkaz může kdokoli vyrobit a poslat komukoli. Proto se pokrok zvenku (tenhle odkaz i pokrok z druhého zařízení) před sloučením přestaví jen z toho, co má správný tvar ([`src/progress/clean.ts`](../src/progress/clean.ts)): ostatní se zahodí, takže podvržený odkaz aplikaci nerozbije ani nezaplní úložiště.
+
 Na rozdíl od kódu pokroku se tu přenáší celý pokrok. Data přitom neopustí tvůj prohlížeč, jen se zkopírují z jedné domény na druhou. Úložiště staré domény se nemaže: pokrok tam zůstane, dokud data webu `sprtam.ondrejzraly.cz` v prohlížeči nevymažeš.
 
 ## Ověření

@@ -328,7 +328,10 @@ export function saveDraft(s: Session, id: unknown, body: Record<string, unknown>
   if (topic.id !== d.topic_id) throw new HttpError(400, 'Id tématu se nedá změnit.')
   const old = JSON.parse(d.data) as DraftData
   const after = d.kind === 'new' ? (body.after === null || typeof body.after === 'string' ? body.after : old.after ?? null) : undefined
-  const data = JSON.stringify({ topic, ...(d.kind === 'new' ? { after, ...(old.subject ? { subject: old.subject } : {}), ...(old.order ? { order: old.order } : {}) } : {}), ...(old.checked ? { checked: true } : {}) })
+  // "Celé téma jsem ověřil/a" is about the text the author checked. A script (API token) changing it afterwards takes
+  // it back: the topic must not go out verified by a person in a wording no person checked (setChecked).
+  const checked = old.checked && (s.via === 'cookie' || JSON.stringify(topic) === JSON.stringify(old.topic))
+  const data = JSON.stringify({ topic, ...(d.kind === 'new' ? { after, ...(old.subject ? { subject: old.subject } : {}), ...(old.order ? { order: old.order } : {}) } : {}), ...(checked ? { checked: true } : {}) })
   if (data === d.data) return { rev: d.rev, updatedAt: d.updated_at }
   const rev = d.rev + 1, now = Date.now()
   run('UPDATE drafts SET data = ?, title = ?, rev = ?, updated_at = ? WHERE id = ? AND rev = ?', data, String(topic.title || d.title).slice(0, 200), rev, now, d.id, d.rev)
