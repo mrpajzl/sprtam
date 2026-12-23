@@ -561,6 +561,13 @@ try {
   const verTok = (await eva.api('POST', '/api/me/tokens', { label: 'Ověření tokenem', days: 1 })).body.token
   check((await bearer('POST', `/api/drafts/${evaDraftAi}/checked`, { checked: true, rev: (await eva.api('GET', `/api/drafts/${evaDraftAi}`)).body.draft.rev }, verTok)).status === 403, 'an API token (an AI) cannot mark a topic as checked')
   check((await bearer('POST', `/api/drafts/${evaDraftAi}/submit`, { checked: true }, verTok)).status === 403, 'nor when sending it for review')
+  // The person checked the whole topic, then a script changed the text: no person checked that wording.
+  const aiNow = (await eva.api('GET', `/api/drafts/${evaDraftAi}`)).body
+  const marked = (await eva.api('POST', `/api/drafts/${evaDraftAi}/checked`, { checked: true, rev: aiNow.draft.rev })).body
+  const sameText = await (await bearer('PUT', `/api/drafts/${evaDraftAi}`, { topic: marked.topic, rev: marked.draft.rev }, verTok)).json()
+  check(marked.draft.checked === true && sameText.rev === marked.draft.rev && (await eva.api('GET', `/api/drafts/${evaDraftAi}`)).body.draft.checked === true, 'saving the same text with a token keeps "checked"')
+  const aiEdit = await (await bearer('PUT', `/api/drafts/${evaDraftAi}`, { topic: { ...marked.topic, title: `${marked.topic.title} (AI)` }, rev: marked.draft.rev }, verTok)).json()
+  check(aiEdit.rev === marked.draft.rev + 1 && (await eva.api('GET', `/api/drafts/${evaDraftAi}`)).body.draft.checked === false, 'a token changing the text takes "checked" back')
   await admin.api('POST', `/api/drafts/${editing.draft.id}/submit`, {})
   const kept = await admin.api('POST', `/api/drafts/${editing.draft.id}/review`, { verdict: 'approve', rev: edRev })
   const t3 = await topicNow('odb', 'ai-predmet', 'ai-prvni')

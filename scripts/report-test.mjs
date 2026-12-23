@@ -31,7 +31,8 @@ try {
   // Wait for the first content release on both servers (they poll the service).
   for (const b of [base, `http://localhost:${offPort}`]) for (let i = 0; i < 100 && (await fetch(`${b}/api/content/manifest`)).status !== 200; i++) await new Promise((r) => setTimeout(r, 100))
   const release = (await (await fetch(`${base}/api/content/manifest`)).json()).release
-  const send = (body, b = base, headers = {}) => fetch(`${b}/api/report`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'pupil-browser', 'CF-Connecting-IP': '203.0.113.7', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) })
+  // As in production: Cloudflare (an address of its own, appended by Traefik as the last X-Forwarded-For) says who the pupil is.
+  const send = (body, b = base, headers = {}) => fetch(`${b}/api/report`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'pupil-browser', 'X-Forwarded-For': '173.245.48.1', 'CF-Connecting-IP': '203.0.113.7', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) })
   const ok = { topic: 'z5/matematika/zlomky', target: { kind: 'question', index: 3, text: '  Kolik je 1/2 + 1/4?  ' }, reason: 'wrong', note: 'Ve výsledku má být 3/4.', release }
 
   const r1 = await send(ok)
@@ -66,6 +67,10 @@ try {
   for (let i = 0; i < 5; i++) codes.push((await send(ok)).status)
   check(codes.slice(0, 4).every((c) => c === 204) && codes[4] === 429, `one device sends at most 5 reports in 10 minutes (${codes.join(',')})`)
   check((await send(ok, base, { 'CF-Connecting-IP': '203.0.113.9' })).status === 204, 'another device still can')
+  // Somebody reaching the server past Cloudflare cannot pick a new device for every report with a made-up header.
+  const forged = []
+  for (let i = 0; i < 6; i++) forged.push((await send(ok, base, { 'X-Forwarded-For': '198.51.100.20', 'CF-Connecting-IP': `203.0.113.${100 + i}` })).status)
+  check(forged.slice(0, 5).every((c) => c === 204) && forged[5] === 429, `a CF-Connecting-IP not from Cloudflare is ignored (${forged.join(',')})`)
 
   const off = await send(ok, `http://localhost:${offPort}`)
   check(off.status === 503 && (await off.json()).error === 'Hlášení teď nejde poslat. Zkus to později.', 'without REPORT_TOKEN reports are off (503)')

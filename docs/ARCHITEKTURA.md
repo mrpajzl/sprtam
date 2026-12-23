@@ -71,6 +71,7 @@ src/
   school.ts             Moje škola: druhý jazyk, předměty ročníku
   progress/
     store.ts            pokrok v localStorage, slučování
+    clean.ts            kontrola pokroku zvenku (odkaz ze staré domény, druhé zařízení) před sloučením
     code.ts             kód pokroku (QR / odkaz)
     p2p.ts              propojení zařízení přes WebRTC
     recommend.ts        doporučení „Na řadě“, série dní

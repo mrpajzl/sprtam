@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { YearId } from '../content/types'
+import { cleanProgress } from './clean'
 import { frozen } from './freeze'
 import { mergePlans, type Plan } from './plan'
 import { nextBox, today, type QuestionProgress } from './questions'
@@ -179,7 +180,11 @@ export function merge(a: Progress, b: Progress): Progress {
   return { v: 1, g: a.g ?? b.g, t, w, f, a: days, q, ...(o !== undefined ? { o } : {}), ...(x ? { x } : {}), ...(k ? { k } : {}) }
 }
 
-export function importProgress(p: Progress) { commit(merge(state, p)) }
+/** Merge progress from outside this browser (a link, the other device): only what has the right shape (clean.ts). */
+export function importProgress(p: unknown) {
+  const clean = cleanProgress(p)
+  if (clean) commit(merge(state, clean))
+}
 
 export function resetProgress() { commit(empty()) }
 

@@ -14,6 +14,7 @@ import { CROSSWORD_PATH, levelById as crosswordLevel } from '../src/crossword'
 import { lessonById as psaniLesson, NAME_MAX as PSANI_NAME_MAX, PSANI_PATH } from '../src/psani'
 import { embed, encoded, file as contentFile, pageHtml, release, startContent } from './content'
 import { render, robots, sitemap } from './pages'
+import { clientIp, ipKey } from './client-ip'
 import { parseReport } from './report'
 import { shell } from './shell'
 
@@ -76,6 +77,8 @@ const SECURITY = {
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
+  // Always over HTTPS (Cloudflare); browsers ignore it on plain http (local development).
+  'Strict-Transport-Security': 'max-age=31536000',
 }
 
 const TEMPLATE = await readFile(join(DIST, 'index.html'), 'utf8')
@@ -119,17 +122,16 @@ setInterval(() => { const now = Date.now(); for (const [k, w] of windows) if (w.
 const over = (key: string, max: number, ms: number) => {
   const now = Date.now()
   let w = windows.get(key)
+  if (!w && windows.size >= MAX_WINDOWS) return true
   if (!w || w.until < now) windows.set(key, (w = { n: 0, until: now + ms }))
   return ++w.n > max
 }
-// Behind Cloudflare and Traefik. A forged CF-Connecting-IP (someone reaching the origin directly) only gets
-// its own counter; the daily cap over everyone still holds.
-const clientKey = (req: IncomingMessage) => {
-  const cf = req.headers['cf-connecting-ip']
-  const xff = String(req.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean)
-  const ip = (typeof cf === 'string' && cf) || xff.at(-1) || req.socket.remoteAddress || '?'
-  return createHash('sha256').update(ip).digest('base64url').slice(0, 16)
-}
+// Behind Cloudflare and Traefik (server/client-ip.ts): CF-Connecting-IP counts only when Cloudflare sent the request,
+// so someone reaching the origin directly cannot pick a new counter for every report. TRUST_PROXY=0 for no proxy.
+const TRUST_PROXY = process.env.TRUST_PROXY !== '0'
+const clientKey = (req: IncomingMessage) => createHash('sha256').update(ipKey(clientIp(req, TRUST_PROXY))).digest('base64url').slice(0, 16)
+/** Counters at most: more devices than this in a day means a flood, and the cap over everyone answers it. */
+const MAX_WINDOWS = 50_000
 
 const jsonError = (res: ServerResponse, status: number, error: string) =>
   res.writeHead(status, { ...SECURITY, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify({ error }))
@@ -138,7 +140,10 @@ const UNAVAILABLE = 'Hlášení teď nejde poslat. Zkus to později.'
 async function report(req: IncomingMessage, res: ServerResponse) {
   if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) return jsonError(res, 415, 'Očekávám JSON.')
   let body = ''
-  for await (const c of req) { body += c; if (body.length > 4096) return jsonError(res, 413, 'Hlášení je moc dlouhé.') }
+  for await (const c of req) {
+    body += c
+    if (body.length > 4096) { res.setHeader('Connection', 'close'); jsonError(res, 413, 'Hlášení je moc dlouhé.'); return req.destroy() }
+  }
   let data: unknown
   try { data = JSON.parse(body) } catch { return jsonError(res, 400, 'Neplatné hlášení.') }
   const r = parseReport(data)

@@ -95,5 +95,20 @@ for (let i = 0; i < 4010; i++) store.answered(`z1/x/y#${i}`, true, false, true)
 const kept = store.getProgress().q!
 check('at most 4000 questions remembered, mistakes kept', Object.keys(kept).length === 4000 && !!kept['z1/x/wrong#1'] && !!kept['z1/x/y#4009'])
 
+// ——— Progress from outside (#/presun/…, the other device): only what has the right shape ———
+const { cleanProgress } = await import('../src/progress/clean')
+check('clean: not progress at all', cleanProgress(null) === null && cleanProgress('x') === null && cleanProgress({ v: 2, t: {}, w: {} }) === null)
+const dirty = JSON.parse(`{"v":1,"g":"<b>","t":{"z5/m/a":{"s":80,"n":2,"d":${T}},"z5/m/b":{"s":"x","n":1,"d":1},"z5/m/c":null,"__proto__":{"s":1,"n":1,"d":1}},
+  "w":{"dog":3,"cat":9,"ant":"2"},"q":"nope","x":[1,"a"],"o":-1,"a":[3,"1",2,2],"k":{"abc123":{"n":"Písemka","d":${T + 3},"t":["z5/m/a",7],"u":1},"../x":{"n":"x","d":1,"t":[],"u":1},"zz":{"n":5}}}`)
+const cp = cleanProgress(dirty)!
+check('clean: keeps good items, drops broken ones', JSON.stringify(Object.keys(cp.t)) === JSON.stringify(['z5/m/a', '__proto__']) && cp.t['z5/m/a'].s === 80 && JSON.stringify(cp.w) === '{"dog":3}', JSON.stringify(cp))
+check('clean: __proto__ stays a plain key', Object.getPrototypeOf(cp.t) === Object.prototype && ({} as Record<string, unknown>).s === undefined)
+check('clean: unknown grade, bad numbers and wrong types go', cp.g === undefined && cp.q === undefined && cp.x === undefined && cp.o === undefined && JSON.stringify(cp.a) === '[2,3]')
+check('clean: plans with a valid id and shape only', JSON.stringify(Object.keys(cp.k!)) === '["abc123"]' && JSON.stringify(cp.k!.abc123.t) === '["z5/m/a"]')
+const before = store.getProgress()
+store.importProgress({ v: 1, t: 'oops', w: [1] })
+check('import: broken parts are left out', JSON.stringify(store.getProgress().t) === JSON.stringify(before.t) && JSON.stringify(store.getProgress().w) === JSON.stringify(before.w) && typeof store.getProgress().t === 'object')
+check('clean: a real progress passes unchanged', JSON.stringify(cleanProgress(store.getProgress())) === JSON.stringify(store.getProgress()), '')
+
 console.log(failed ? `\n${failed} failed` : '\nall passed')
 process.exit(failed ? 1 : 0)

@@ -100,7 +100,7 @@ POST /api/report
 ```
 
 1. Server sprtam.cz ([`server/index.ts`](../server/index.ts), kontrola v [`server/report.ts`](../server/report.ts)) ověří, že téma je v aktuálním vydání a pole dávají smysl (tělo nejvýš 4 kB). Odpoví `204`, při chybě JSON `{ error }` s českou zprávou.
-2. Omezí počet: z jednoho zařízení nejvýš 5 hlášení za 10 minut a 20 za den, ze všech dohromady 500 za den. Počítá v paměti podle otisku adresy (SHA-256), který nikam neukládá a do dne zapomene.
+2. Omezí počet: z jednoho zařízení nejvýš 5 hlášení za 10 minut a 20 za den, ze všech dohromady 500 za den. Počítá v paměti podle otisku adresy (SHA-256), který nikam neukládá a do dne zapomene. Adresa je z `CF-Connecting-IP` jen tehdy, když požadavek opravdu přišel od Cloudflare (jinak adresa, ze které přišel na proxy), takže kdo obejde Cloudflare, nové zařízení si vymyslet nemůže ([`server/client-ip.ts`](../server/client-ip.ts)).
 3. Pošle dál **jen hlášení samotné** na `POST /api/public/v1/reports` s `Authorization: Bearer REPORT_TOKEN` (timeout 10 s). Adresu, prohlížeč ani nic jiného o žákovi neposílá.
 4. Obsahová služba ([`moderator/server/reports.ts`](../moderator/server/reports.ts)) hlášení znovu zkontroluje a uloží do tabulky `reports` (nejvýš 1000 otevřených). Moderátoři je vidí na záložce Hlášení ([MODERACE.md](MODERACE.md#hlášení-od-žáků)).
 
