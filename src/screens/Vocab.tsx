@@ -11,6 +11,7 @@ import { keyStyle, SubjectKey, subjectStyle } from '../ui/glyphs'
 import { IArrow, IClose, IShuffle } from '../ui/icons'
 import { QrButton } from '../ui/QrShare'
 import { useAsync } from '../ui/useAsync'
+import { useSteadyTyping } from '../ui/useSteadyTyping'
 
 export const LEVELS: { id: Level; hint: string }[] = [
   { id: 'A1', hint: 'začátečník · 1. stupeň' },
@@ -231,6 +232,7 @@ function WordCard({ m, c, onDone }: { m: LangMeta; c: Card; onDone: (ok: boolean
   }
   useEffect(() => { if (c.type) input.current?.focus() }, [c])
   useEffect(() => { if (res && res !== 'ok') next.current?.focus() }, [res])
+  useSteadyTyping(input)
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (!c.type && !res && ['1', '2', '3'].includes(e.key)) { const o = opts[Number(e.key) - 1]; setPick(o); answer(o === word ? 'ok' : 'bad') }

@@ -3,6 +3,7 @@ import type { Question } from '../content/types'
 import { Inline } from '../ui/Inline'
 import { IBulb, IDown, IUp } from '../ui/icons'
 import { digit, useKeys } from '../ui/keys'
+import { useSteadyTyping } from '../ui/useSteadyTyping'
 import { checkInput, gapChoice } from './engine'
 import { WidgetQuestion } from '../widgets/view'
 
@@ -110,6 +111,7 @@ function Input({ q, done, reveal, answer, strict }: P<Extract<Question, { type: 
   const [ok, setOk] = useState<boolean | null>(null)
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => { ref.current?.focus({ preventScroll: true }) }, [q])
+  useSteadyTyping(ref)
   const numeric = q.answers.every((a) => /^[−-]?[\d\s]+([,.]\d+)?$/.test(a))
   const submit = (e?: Event) => { e?.preventDefault(); if (done || !v.trim()) return; const r = checkInput(v, q.answers, strict, q.question); setOk(r); answer(r, v) }
   return (

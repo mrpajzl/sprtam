@@ -124,6 +124,9 @@ body {
   background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.4px);
   background-size: 18px 18px;
 }
+/* A practice field with focus (src/ui/useSteadyTyping.ts): the page fits above the keyboard and holds still. */
+html.steady-typing, html.steady-typing body { height: var(--seen-h, 100dvh); min-height: 0; overflow: hidden; overscroll-behavior: none; }
+html.steady-typing #app { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; touch-action: manipulation; }
 input { font: inherit; color: inherit; }
 a { color: inherit; text-decoration: none; }
