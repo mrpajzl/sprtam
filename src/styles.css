@@ -620,7 +620,7 @@ body:has(.tabbar) .toast { bottom: calc(env(safe-area-inset-bottom) + 100px); }
 .term small { color: var(--ink-2); font-size: 0.95rem; font-style: italic; }
 .mistake { display: grid; gap: 8px; }
 /* A long address or line of code breaks instead of widening the page. */
-.blocks :is(.q, .a, .gap-row span, .mistake) { overflow-wrap: anywhere; }
+.blocks :is(.q, .a, .s, .gap-row span, .mistake) { overflow-wrap: anywhere; }
 .mistake .wrong, .mistake .right { display: flex; gap: 10px; align-items: baseline; font-weight: 750; }
 .mistake .wrong { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .mistake .right { color: var(--ok); }
