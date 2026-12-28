@@ -23,7 +23,7 @@ export const dateCs = (at: string) => { const [y, m, d] = at.split('-').map(Numb
 // Every topic says openly who wrote it. So far all the content was written by AI; a person checks it afterwards.
 // Change this once people write topics themselves (then the author belongs into the topic).
 /** Who wrote the content. */
-export const CONTENT_AUTHOR = 'Claude Opus 5.5'
+export const CONTENT_AUTHOR = 'Claude Opus 5.6'
 
 /** The form for people who want to check the content as moderators (moderation, /zapojit-se, docs/MODERACE.md). */
 export const JOIN_URL = 'https://moderace.sprtam.cz/zapojit-se'

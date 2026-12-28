@@ -622,6 +622,11 @@ try {
   const dup = { ...de, groups: [{ ...de.groups[0], words: [de.groups[0].words[0], de.groups[0].words[0]] }] }
   check((await admin.api('POST', '/api/content/words', { files: [{ lang: 'de', level: 'A1', data: dup }] })).status === 422, 'vocabulary with a word twice is refused')
   check((await admin.api('POST', '/api/content/words', { files: [{ lang: 'xx', level: 'A1', data: de }] })).status === 400, 'an unknown language is refused')
+  const enNow = (await (await fetch(`${BASE}/api/public/v1/export`)).json()).docs['vocab/a1']
+  const enNew = structuredClone(enNow)
+  enNew.groups[0].words[0].cz += ' (zkouška)'
+  check((await admin.api('POST', '/api/content/words', { files: [{ lang: 'en', level: 'de/a1', data: de }] })).status === 400, 'English vocabulary takes only a level')
+  check((await admin.api('POST', '/api/content/words', { files: [{ lang: 'en', level: 'A1', data: enNew }] })).status === 200 && (await (await fetch(`${BASE}/api/public/v1/export`)).json()).docs['vocab/a1'].groups[0].words[0].cz === enNew.groups[0].words[0].cz, 'an admin publishes English vocabulary')
   const words = await admin.api('POST', '/api/content/words', { files: [{ lang: 'de', level: 'A1', data: de }] })
   check(words.status === 200 && words.body.published === 1, 'an admin publishes German vocabulary')
   const wm = await (await fetch(`${BASE}/api/public/v1/manifest`)).json()

@@ -10,7 +10,9 @@ import { EXAM, partTopics } from '../src/exam'
 import { askable, MAPS, MAPS_INTRO, MAPS_PATH, modesOf, PARTS, place, ROUND } from '../src/maps'
 import { askable as askableElements, ELEMENTS_INTRO, ELEMENTS_PATH, MODES as ELEMENT_MODES, ROUND as ELEMENT_ROUND, setById } from '../src/chem'
 import { CROSSWORD_INTRO, CROSSWORD_PATH, LEVELS as CROSSWORD_LEVELS } from '../src/crossword'
+import { DIKTAT_INTRO, DIKTAT_PATH, LEVELS as DIKTAT_LEVELS } from '../src/diktat'
 import { NEURO_INTRO, NEURO_PATH } from '../src/neuro'
+import { eventsOf, OSA_INTRO, OSA_PATH, SETS as OSA_SETS } from '../src/osa'
 import { LESSONS as PSANI_LESSONS, PSANI_INTRO, PSANI_PATH } from '../src/psani'
 import { fullTitle, gradeFor, gradeLabel, plain, SITE_NAME, summary, titles } from '../src/seo'
 import { WIDGETS } from '../src/widgets'
@@ -426,6 +428,24 @@ ${communityRow('home-community')}</div>${tabbar('home')}`,
     crumbs: [home, ['Matematické křížovky', CROSSWORD_PATH]],
     body: `<div class="page" style="${style(subjectMeta('matematika').c)}">${bar('🔢 Matematické křížovky', '/')}<div class="blocks approach-about"><p>${esc(CROSSWORD_INTRO)}</p></div>`
       + `<h2 class="label">Vyber si úroveň</h2><div class="list">${CROSSWORD_LEVELS.map((lv) => `<a class="row map-mode" href="${esc(`${CROSSWORD_PATH}/${lv.id}`)}" rel="nofollow"><span class="txt"><b>${esc(lv.title)}</b><small>${esc(`${lv.who} · ${lv.hint}`)}</small></span></a>`).join('')}</div></div>${tabbar('games')}`,
+  })
+  // Časová osa: /casova-osa (as src/screens/Osa.tsx; years are not listed, the game asks for their order).
+  out.push({
+    path: OSA_PATH,
+    title: titles.osa(),
+    description: OSA_INTRO,
+    crumbs: [home, ['Časová osa', OSA_PATH]],
+    body: `<div class="page" style="${style(subjectMeta('dejepis').c)}">${bar('⏳ Časová osa', '/')}<div class="blocks approach-about"><p>${esc(OSA_INTRO)}</p></div>`
+      + `<h2 class="label">Vyber si dějiny</h2><div class="list">${OSA_SETS.map((s) => `<a class="row map-mode" href="${esc(`${OSA_PATH}/${s.id}`)}" rel="nofollow"><span class="txt"><b>${esc(`${s.emoji} ${s.title}`)}</b><small>${esc(`${s.hint} · ${eventsOf(s).length} událostí`)}</small></span></a>`).join('')}</div></div>${tabbar('games')}`,
+  })
+  // Diktát: /diktat (as src/screens/Diktat.tsx).
+  out.push({
+    path: DIKTAT_PATH,
+    title: titles.diktat(),
+    description: DIKTAT_INTRO,
+    crumbs: [home, ['Diktát', DIKTAT_PATH]],
+    body: `<div class="page" style="${style(subjectMeta('cestina').c)}">${bar('📝 Diktát', '/')}<div class="blocks approach-about"><p>${esc(DIKTAT_INTRO)}</p></div>`
+      + `<h2 class="label">Vyber si diktát</h2><div class="list">${DIKTAT_LEVELS.map((lv) => `<a class="row map-mode" href="${esc(`${DIKTAT_PATH}/${lv.id}`)}" rel="nofollow"><span class="txt"><b>${esc(lv.title)}</b><small>${esc(`${lv.who} · ${lv.hint}`)}</small></span></a>`).join('')}</div></div>${tabbar('games')}`,
   })
   // Neuronová síť: /neuronova-sit (as src/screens/Neuro.tsx; drawing and learning need the app).
   out.push({

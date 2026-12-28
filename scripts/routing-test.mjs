@@ -124,6 +124,10 @@ await p.goto(`${BASE}/matematicke-krizovky/nasobilka`)
 await p.waitForSelector('.cw-bank')
 ok(await p.locator('.cw-tile').count() > 0, 'a crossword opened directly renders the app screen')
 
+// Časová osa, Diktát: the pages are server-rendered, a game opens directly, an unknown one is 404.
+for (const path of ['/casova-osa', '/casova-osa/cesko', '/diktat', '/diktat/shoda']) ok((await fetch(`${BASE}${path}`)).status === 200, `${path} opens directly`)
+for (const path of ['/casova-osa/nic', '/casova-osa/cesko/nic', '/diktat/nic']) ok((await fetch(`${BASE}${path}`)).status === 404, `${path} is 404`)
+
 // Psaní: the home and every lesson are server-rendered, writing an item and Moje jméno open directly, the rest is 404.
 for (const path of ['/psani', '/psani/cviky', '/psani/mala-1', '/psani/vety', '/psani/mala-1/1', '/psani/mala-1/11', '/psani/jmeno', '/psani/jmeno/3']) {
   ok((await fetch(`${BASE}${path}`)).status === 200, `${path} opens directly`)

@@ -80,7 +80,7 @@ Moderace nic neposílá e-mailem ani jinak – Na mně je vidět jen v ní.
 
 ## Žádosti o moderátorství
 
-Celé učivo zatím napsala AI (Claude Opus 5.5) a nechceme to skrývat: každé téma v aplikaci ukazuje autora a jestli ho už zkontroloval člověk (a kdo). U nezkontrolovaného je tlačítko **Chci to zkontrolovat a schválit**, v moderaci u tématu **Chci to schválit** a v hlavičce **Zapojit se**.
+Celé učivo zatím napsala AI (Claude Opus 5.6) a nechceme to skrývat: každé téma v aplikaci ukazuje autora a jestli ho už zkontroloval člověk (a kdo). U nezkontrolovaného je tlačítko **Chci to zkontrolovat a schválit**, v moderaci u tématu **Chci to schválit** a v hlavičce **Zapojit se**.
 
 - Vedou na **[moderace.sprtam.cz/zapojit-se](https://moderace.sprtam.cz/zapojit-se)** (`?tema=<ročník>/<předmět>/<téma>`, když se přichází od tématu). Krátký formulář bez přihlášení: jméno, e-mail, jestli je pedagog, a když ano, jaké předměty učí, a volný text.
 - Formulář jde poslat jen z moderace samotné (stejná kontrola původu jako jinde), nejvýš 5× za hodinu z jedné adresy a 200× za den celkem. S jedním e-mailem čeká vždy nejvýš jedna žádost. Skryté pole chytá jednoduché roboty.
