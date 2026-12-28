@@ -43,6 +43,8 @@ await visit('/periodicka-tabulka', '.periodic-detail', 'Periodická tabulka with
 await visit('/periodicka-tabulka/vse/poznej', '.periodic-el.pick', 'a game of Periodická tabulka')
 await visit('/matematicke-krizovky', '.cw-example', 'Matematické křížovky')
 await visit('/matematicke-krizovky/do1000', '.cw-tile', 'a crossword')
+await visit('/casova-osa/svet', '.osa-slot', 'Časová osa')
+await visit('/diktat/vse', '.dk-opts', 'Diktát')
 await visit('/neuronova-sit', '.nn-pad canvas', 'Neuronová síť')
 await visit('/psani', '.ps-hero', 'Psaní')
 await visit('/psani/mala-1/2', '.ps-pad canvas', 'writing a letter in Psaní')

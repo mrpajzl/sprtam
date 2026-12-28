@@ -5,6 +5,8 @@ import { EXAM } from './exam'
 import { isMode, MAPS_PATH } from './maps'
 import { ELEMENTS_PATH, isMode as isElementsMode } from './chem'
 import { CROSSWORD_PATH } from './crossword'
+import { DIKTAT_PATH } from './diktat'
+import { OSA_PATH } from './osa'
 import { NEURO_PATH } from './neuro'
 import { PSANI_PATH } from './psani'
 import { hasSubjectIn, isGrade } from './content/curriculum'
@@ -21,7 +23,9 @@ import { ExamScreen } from './screens/Exam'
 import { MapGame, MapsScreen } from './screens/Maps'
 import { ElementsGame, ElementsScreen } from './screens/Elements'
 import { CrosswordGame, CrosswordScreen } from './screens/Crossword'
+import { DiktatGame, DiktatScreen } from './screens/Diktat'
 import { NeuroScreen } from './screens/Neuro'
+import { OsaGame, OsaScreen } from './screens/Osa'
 import { PsaniGame, PsaniLesson, PsaniScreen } from './screens/Psani'
 import { GradeScreen, SubjectScreen } from './screens/Browse'
 import { Home } from './screens/Home'
@@ -102,6 +106,9 @@ export function App() {
     if (b) return <CrosswordGame level={b} />
     return <><CrosswordScreen /><TabBar active="games" /></>
   }
+  // Časová osa, Diktát: a game gets the whole screen (/casova-osa/<set>, /diktat/<level>)
+  if (`/${a}` === OSA_PATH) return b ? <OsaGame set={b} /> : <><OsaScreen /><TabBar active="games" /></>
+  if (`/${a}` === DIKTAT_PATH) return b ? <DiktatGame level={b} /> : <><DiktatScreen /><TabBar active="games" /></>
   if (`/${a}` === MAPS_PATH) {
     // The game gets the whole screen: /slepa-mapa/<map>/<mode>
     if (b && isMode(c)) return <MapGame map={b} mode={c} />
@@ -148,7 +155,7 @@ function routeTitle([a, b, c, d]: string[]): string | null | undefined {
   if (a === 'plan') return null
   if (a === 'o-aplikaci') return ABOUT.title
   if (a === 'widgety') return 'Galerie widgetů'
-  if (a === EXAM.id || `/${a}` === MAPS_PATH || `/${a}` === ELEMENTS_PATH || `/${a}` === CROSSWORD_PATH || `/${a}` === NEURO_PATH || `/${a}` === PSANI_PATH || approachById(a)) return null
+  if (a === EXAM.id || `/${a}` === MAPS_PATH || `/${a}` === ELEMENTS_PATH || `/${a}` === CROSSWORD_PATH || `/${a}` === OSA_PATH || `/${a}` === DIKTAT_PATH || `/${a}` === NEURO_PATH || `/${a}` === PSANI_PATH || approachById(a)) return null
   if (a === 'slovicka') {
     const m = langByPath(b)
     if (m) return c ? titles.vocabLevel(c, m.title) : titles.vocab(m.title)

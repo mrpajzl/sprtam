@@ -1,0 +1,49 @@
+/* Časová osa (src/screens/Osa.tsx) and Diktát (src/screens/Diktat.tsx). */
+
+.osa-ask { display: flex; gap: 14px; align-items: flex-start; margin: 6px 0 14px; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); min-height: 6.4rem; }
+.osa-ask.ok { border-color: var(--ok); }
+.osa-ask.bad { border-color: var(--bad); }
+.osa-ask small { font-family: var(--mono); font-size: 0.85rem; font-weight: 700; color: var(--ink-2); }
+.osa-ask.ok small { color: var(--ok); }
+.osa-ask.bad small { color: var(--bad); }
+.osa-ask b { display: block; font-size: 1.25rem; font-weight: 900; line-height: 1.2; text-wrap: balance; }
+.osa-ask p { margin: 6px 0 0; line-height: 1.4; }
+.osa-emoji { font-size: 2.2rem; line-height: 1.1; }
+
+/* The line runs through the middle of the dots on the left. */
+.osa-line { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 4px 2px 12px; list-style: none; position: relative; }
+.osa-line li { position: relative; padding-left: 26px; }
+.osa-line li::before { content: ''; position: absolute; left: 7px; top: 0; bottom: 0; width: 3px; background: var(--line); }
+.osa-event { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding-block: 6px; }
+.osa-event::after { content: ''; position: absolute; left: 2px; top: 0.95em; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); }
+.osa-year { font-family: var(--mono); font-weight: 750; font-variant-numeric: tabular-nums; min-width: 3.1em; }
+.osa-name { flex: 1 1 60%; line-height: 1.3; }
+.osa-name i { font-style: normal; }
+.osa-event.new { border-radius: 12px; animation: in 0.3s var(--ease); }
+.osa-event.new.ok { background: var(--ok-bg); }
+.osa-event.new.bad { background: var(--bad-bg); }
+.osa-event.new.ok::after { background: var(--ok); }
+.osa-event.new.bad::after { background: var(--bad); }
+.osa-slot { display: block; width: 100%; min-height: 44px; margin: 3px 0; border: 2px dashed var(--key-edge); border-radius: 12px; background: none; color: var(--ink-2); font: inherit; font-weight: 750; cursor: pointer; }
+.osa-slot.sel { border: 2px solid var(--accent); color: var(--ink); }
+@media (hover: hover) { .osa-slot:hover { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); } }
+.osa-slot:active { background: var(--accent-soft); }
+
+.dk-text { margin: 0 2px 18px; font-size: clamp(1.5rem, 6.4vw, 2.1rem); font-weight: 700; line-height: 1.75; text-wrap: pretty; }
+.dk-gap { display: inline-block; min-width: 1.25em; padding: 0 0.12em; border-radius: 8px; border-bottom: 3px solid var(--key-edge); text-align: center; line-height: 1.3; }
+.dk-gap.now { border-color: var(--accent); background: var(--accent-soft); }
+.dk-gap.ok, .dk-gap.bad { min-width: 0; }
+.dk-gap.ok { color: var(--ok); border-color: var(--ok); }
+.dk-gap.bad { color: var(--ok); border-color: var(--bad); }
+.dk-gap s { margin-right: 0.15em; color: var(--bad); font-size: 0.8em; }
+.dk-why { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0 2px; list-style: none; }
+.dk-why li { padding: 5px 0; line-height: 1.4; color: var(--ink-2); }
+.dk-why li.new { color: var(--ink); animation: in 0.25s var(--ease); }
+.dk-why b { color: var(--ok); }
+.dk-why li::before { margin-right: 0.4em; font-weight: 900; }
+.dk-why li.ok::before { content: '✓' / ''; color: var(--ok); }
+.dk-why li.bad::before { content: '✗' / ''; color: var(--bad); }
+.dk-game .map-ask { min-height: 0; margin-top: 14px; }
+.result .mistakes h2.label { margin: 8px 0; font-size: 0.85rem; }
+.dk-opts { display: flex; gap: 10px; }
+.dk-opts .opt { flex: 1; justify-content: center; min-height: 72px; font-size: 1.7rem; font-weight: 900; }

@@ -65,6 +65,8 @@ src/
                         váhy model/*.json z scripts/psani-train.ts), tóny (sound.ts)
   neuro/                Neuronová síť (/neuronova-sit): převod kresby na 16 × 16 čísel, síť 256 → 24 → 4 se zpětným šířením chyby,
                         křivka učení a ukládání naučených kreseb (běží celé v zařízení, test scripts/neuro-test.ts)
+  osa/                  Časová osa (/casova-osa): události (events.ts), sady a losování kola s jistým pořadím
+  diktat/               Diktát (/diktat): věty s mezerami a důvody (texts.ts), úrovně a zápis mezer
   crossword/            Matematické křížovky (/matematicke-krizovky): úrovně a generátor křížovek, které jdou vyřešit krok za krokem
   quiz/                 režimy, vyhodnocení odpovědí, generátory příkladů
   games.ts              hry a příprava (mapa, tabulka, slovíčka, přijímačky) a ke kterým předmětům patří
@@ -138,10 +140,13 @@ Nové vydání učiva (schválená změna v moderaci) je na sprtam.cz do 15 seku
 | `/periodicka-tabulka` | Periodická tabulka: prohlížení, sady prvků (`?sada=zaklad`, `zs`, `vse`), hry a seznam prvků |
 | `/periodicka-tabulka/zs/znacky` | Hra (`znacky`, `nazvy`, `najdi`, `poznej`, `druh`; `?vse` = všechny prvky sady) |
 | `/matematicke-krizovky` | Matematické křížovky: úrovně |
+| `/casova-osa`, `/diktat` | Časová osa a Diktát: sady a úrovně |
 | `/neuronova-sit` | Neuronová síť: kreslení, učení sítě, křivka učení |
 | `/psani`, `/psani/<lekce>` | Psaní: lekce (`cviky`, `tiskaci`, `cislice`, `mala-1`…`mala-6`, `velka-1`…`velka-5`, `vety`) a jejich písmena |
 | `/psani/<lekce>/<n>` | Psaní n-tého písmene nebo slova lekce (celá obrazovka) |
 | `/psani/jmeno`, `/psani/jmeno/<n>` | Moje jméno (jméno je jen v zařízení, stránka je jen v aplikaci) |
+| `/casova-osa/cesko` | Hra Časová osa (`cesko`, `svet`, `dvacate`, `objevy`, `vse`) |
+| `/diktat/shoda` | Diktát (`mekke-tvrde`, `vyjmenovana`, `shoda`, `predpony`, `me-mne`, `velka`, `vse`) |
 | `/matematicke-krizovky/do20` | Křížovka (`do10`, `do20`, `do100`, `nasobilka`, `ctyri`, `do1000`, `zaporna`) |
 | `/waldorf`, `/waldorf/z1`, `/waldorf/z1/<epocha>` | Přístup k výuce: popis a volba, plán ročníku, epocha s tématy |
 | `/waldorf/z1/<epocha>/test` | Procvičení všech témat epochy |
@@ -259,6 +264,8 @@ Skripty v `scripts/` se spouštějí ručně, žádné automatické CI zatím ne
 | `scripts/psani-flow.ts` | Psaní v prohlížeči: písmeno ve všech třech krocích myší, zelené a červené tahy (přeskočené číslo, obrácený tah, ujetá čára, zmizení chybného tahu), síť pozná T i e místo l, samo vyhodnocené obtažení, čmáranice, uložený výsledek, Ukaž mi, pero a položená dlaň, Moje jméno, konec lekce, tmavý vzhled a telefon (proti vývojovému serveru: `npx tsx scripts/psani-flow.ts http://127.0.0.1:5179`, `SHOTS=<složka>` uloží snímky) |
 | `scripts/neuro-test.ts` | Neuronová síť bez prohlížeče: převod kresby, síť se naučí ručně kreslené tvary (do 45 příkladů, ≥ 85 % na nových), křivka učení a bod pochopení, ukládání (`npx tsx scripts/neuro-test.ts`) |
 | `scripts/neuro-flow.mjs` | Neuronová síť v prohlížeči: kreslení prstem i myší, naučení všech tvarů, křivka a bod pochopení, hádání bez klepnutí, uložení přes obnovení stránky, vzetí zpět, vymazání, odkaz z tématu, klávesy a tmavý vzhled (proti vývojovému serveru, `SHOTS=<složka>` uloží snímky) |
+| `scripts/games-test.ts` | Časová osa a Diktát bez prohlížeče: události bez letopočtu v textu, kola s jistým pořadím, zápis a možnosti mezer (`npx tsx scripts/games-test.ts`, s `--print` vypíše celé věty) |
+| `scripts/games-flow.mjs` | Časová osa a Diktát v prohlížeči: celé kolo dotykem i s chybami, výsledek a rekord, opakování chyb, klávesnice a tmavý vzhled (proti vývojovému serveru, `SHOTS=<složka>` uloží snímky) |
 | `scripts/crossword-test.mjs` | Matematické křížovky v prohlížeči: každá úroveň vyřešená dotykem (nápověda, špatné číslo, vrácení), červený příklad, výsledek a rekord, psaní čísel a tmavý vzhled na počítači (proti vývojovému serveru, `SHOTS=<složka>` uloží snímky) |
 | `scripts/selection-report-flow.mjs` | hlášení z označeného textu v prohlížeči (myš i dotyk): tlačítko pod označením, výběr zůstává, označený text dojde moderaci (spouští vlastní server, napřed `npm run build`) |
 | `scripts/report-test.mjs` | hlášení chyb přes server: kontrola, limity, přeposlání bez údajů o žákovi (spouští vlastní server a náhradu obsahové služby, napřed `npm run build`) |

@@ -23,14 +23,14 @@ Dole je vždy po ruce lišta se čtyřmi tlačítky:
 
 - **Dnes**: tvůj den a tvoje škola. Displej se sérií dní, karta **Teď na řadě** s jedinou věcí, kterou je teď nejlepší udělat (rozdělané kolo, Dnešní opakování, Sešit chyb, nebo doporučené téma; ostatní jsou pod ní jako malá tlačítka *Pak*), plány před písemkou, **předměty tvého ročníku**, hry k nim a připnutá témata. Napoprvé se zeptá *Kam chodíš do školy?* Stačí klepnout na třídu, nebo *Jen se rozhlížím*.
 - **Učivo**: všechny třídy ZŠ a ročníky SŠ, obory odborných škol, waldorfský plán a příprava na přijímačky. Nahoře je hledání (kdekoli ho otevře i klávesa `/`).
-- **Hry**: Slepá mapa, Periodická tabulka, Matematické křížovky, Neuronová síť, Psaní a slovíčka všech jazyků. Nahoře ty, které patří k tvým předmětům.
+- **Hry**: Slepá mapa, Periodická tabulka, Matematické křížovky, Časová osa, Diktát, Neuronová síť, Psaní a slovíčka všech jazyků. Nahoře ty, které patří k tvým předmětům.
 - **Hledat**: hledání ve všech tématech a slovíčkách (kdekoli ho otevře i klávesa `/`).
 
 Vpravo nahoře na Dnes, Učivu a Hrách je tlačítko **Já** s tvým obrázkem a třídou. Otevře panel, kde změníš třídu, obor, druhý jazyk a způsob výuky, přepneš, kdo se učí, a najdeš Přehled, Sešit chyb, Plán před písemkou, přenos pokroku, nastavení a o aplikaci. Bez JavaScriptu je to stránka [sprtam.cz/ja](https://sprtam.cz/ja).
 
 **Moje škola** (tlačítko Já nahoře) je třída nebo ročník, na SŠ i obor, u ročníků s druhým cizím jazykem jazyk, který se učíš (ostatní dva se pak na úvodní obrazovce neukazují), a způsob výuky (běžná nebo waldorfská škola). Pamatuje se jen v zařízení, každý profil má svou. Když si ji nevybereš, stane se tvou první třída, kterou otevřeš.
 
-Hry a příprava (přijímačky) nejsou přilepené k jedné obrazovce. Každá v seznamu [`src/games.ts`](../src/games.ts) říká, ke kterým předmětům (případně jen ke kterým ročníkům) patří, a ukáže se všude, kde ty předměty jsou: u předmětu, u ročníku, na úvodní obrazovce a v Hrách. Slepá mapa patří k zeměpisu a vlastivědě, Periodická tabulka k chemii, Matematické křížovky k matematice, Neuronová síť k informatice (a odkazují na ni témata o nervové soustavě), Psaní k češtině v 1.–3. třídě, slovíčka k jazyku a přijímačky k češtině a matematice v 9. třídě. U celého ročníku se slovíčka víc jazyků spojí do jednoho tlačítka *Slovíčka*.
+Hry a příprava (přijímačky) nejsou přilepené k jedné obrazovce. Každá v seznamu [`src/games.ts`](../src/games.ts) říká, ke kterým předmětům (případně jen ke kterým ročníkům) patří, a ukáže se všude, kde ty předměty jsou: u předmětu, u ročníku, na úvodní obrazovce a v Hrách. Slepá mapa patří k zeměpisu a vlastivědě, Periodická tabulka k chemii, Matematické křížovky k matematice, Časová osa k dějepisu a vlastivědě, Diktát k češtině od 2. třídy, Neuronová síť k informatice (a odkazují na ni témata o nervové soustavě), Psaní k češtině v 1.–3. třídě, slovíčka k jazyku a přijímačky k češtině a matematice v 9. třídě. U celého ročníku se slovíčka víc jazyků spojí do jednoho tlačítka *Slovíčka*.
 
 ## Waldorfská škola
 
@@ -79,6 +79,18 @@ Hra na [sprtam.cz/periodicka-tabulka](https://sprtam.cz/periodicka-tabulka) (v H
 - **Kov, nebo nekov?**: řekni, jestli je prvek kov, polokov, nebo nekov (bez polonia a astatu, které různé učebnice řadí různě, a bez supertěžkých prvků od rutherfordia, o kterých se to neví).
 
 Špatné odpovědi se nabízejí ty, které se snadno spletou: značky se stejným začátkem, podobné názvy, sousedé v tabulce. Po každé odpovědi hra ukáže, co si o prvku zapamatovat (značka, protonové číslo, kategorie, perioda a skupina). Ve slepé tabulce máš na každý prvek tři pokusy jako ve Slepé mapě: napoprvé je za celý bod, napodruhé za půl a po třetí chybě ti hra prvek ukáže; když klepneš vedle, řekne ti, co je na tom místě. Na konci uvidíš hvězdičky a prvky, které ti nešly, a můžeš si procvičit jen je. Nejlepší výsledek každé hry zůstává jen v zařízení (`sprtam:prvky`, viz [Soukromí](SOUKROMI.md)). Celá tabulka se na telefonu posouvá do strany, aby šla pole pohodlně trefit. Hra funguje i offline.
+
+## Časová osa
+
+Hra na [sprtam.cz/casova-osa](https://sprtam.cz/casova-osa) (v Hrách, u dějepisu a u vlastivědy). Na ose leží jedna událost s letopočtem. Dostaneš další, zatím bez letopočtu, a klepneš na místo, kam patří: dřív, později, nebo mezi dvě jiné. Teprve potom se ukáže rok a jedna věta, proč je událost důležitá. Když se spleteš, událost se zařadí správně sama. Osa roste až na deset událostí, takže je to čím dál těžší. Na počítači vybíráš místo šipkami a potvrzuješ Enterem.
+
+Jsou tu české dějiny, svět, 20. a 21. století, vynálezy a objevy a všechno dohromady, celkem přes sto událostí ([`src/osa/events.ts`](../src/osa/events.ts)). Do jednoho kola se nedostanou dvě události ze stejného roku ani dvě, u kterých pořadí není jisté. Bod je za událost zařazenou správně napoprvé, chyby si můžeš hned zopakovat. Nejlepší výsledek zůstává jen v zařízení (`sprtam:osa`).
+
+## Diktát
+
+Hra na [sprtam.cz/diktat](https://sprtam.cz/diktat) (v Hrách a u češtiny od 2. třídy). Ve větách chybí písmena a doplňuješ je klepnutím. U každého hned vidíš, jestli je správně, a hlavně **proč**: *kluci jsou rod mužský životný*, *bydlit je vyjmenované slovo*. Kolo má osm vět a na konci je seznam chyb s pravidlem. Na počítači odpovídáš číslicí nebo přímo písmenem.
+
+Diktáty: měkké a tvrdé souhlásky (2.–3. třída), vyjmenovaná slova (3.–5. třída), shoda přísudku s podmětem, předpony s-, z-, vz-, mě/mně a bě/bje, velká písmena a Velký diktát ze všeho dohromady (9. třída a přijímačky). Věty jsou v [`src/diktat/texts.ts`](../src/diktat/texts.ts), nejlepší výsledek jen v zařízení (`sprtam:diktat`).
 
 ## Matematické křížovky
 

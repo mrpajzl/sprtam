@@ -2,14 +2,16 @@ import { subjectMeta, type KeyColor } from './content/curriculum'
 import type { GradeId, SubjectId, YearId } from './content/types'
 import { ELEMENTS_PATH } from './chem'
 import { CROSSWORD_PATH } from './crossword'
+import { DIKTAT_PATH } from './diktat'
 import { NEURO_PATH } from './neuro'
 import { EXAM } from './exam'
 import { MAPS_PATH } from './maps'
+import { OSA_PATH } from './osa'
 import { PSANI_PATH } from './psani'
 import { LANGS, vocabPath } from './vocab/langs'
 import type { Level, VocabLang } from './vocab/types'
 
-// Learning games and other extras beside the topics (Slepá mapa, Periodická tabulka, Matematické křížovky, Neuronová síť, slovíčka, přijímačky).
+// Learning games and other extras beside the topics (Slepá mapa, Periodická tabulka, Matematické křížovky, Časová osa, Diktát, Neuronová síť, slovíčka, přijímačky).
 // One registry, and each extra says where it belongs: the subjects it is part of, optionally only some grades.
 // Every screen that offers extras asks the registry instead of linking them by hand: the home screen (the
 // pupil's school), a grade, a subject and the Hry tab (games) or Učivo (preparation). A new game is one entry
@@ -45,6 +47,8 @@ export function extras(levels: (lang: VocabLang) => Level[]): Extra[] {
   return [
     { id: 'slepa-mapa', kind: 'hra', name: 'Slepá mapa', hint: 'kraje, Evropa, svět', emoji: '🗺️', c: 'teal', path: MAPS_PATH, s: ['zemepis', 'vlastiveda'] },
     { id: 'matematicke-krizovky', kind: 'hra', name: 'Matematické křížovky', hint: 'od sčítání do 10 po záporná čísla', emoji: '🔢', c: subjectMeta('matematika').c, path: CROSSWORD_PATH, s: ['matematika'] },
+    { id: 'casova-osa', kind: 'hra', name: 'Časová osa', hint: 'co se stalo dřív? Česko, svět, vynálezy', emoji: '⏳', c: subjectMeta('dejepis').c, path: OSA_PATH, s: ['dejepis', 'vlastiveda'] },
+    { id: 'diktat', kind: 'hra', name: 'Diktát', hint: 'i/y, shoda, předpony, mě/mně, velká písmena', emoji: '📝', c: subjectMeta('cestina').c, path: DIKTAT_PATH, s: ['cestina'], g: ['z2', 'z3', 'z4', 'z5', 'z6', 'z7', 'z8', 'z9', 's1', 's2', 's3', 's4'] },
     { id: 'neuronova-sit', kind: 'hra', name: 'Neuronová síť', hint: 'nauč počítač poznávat tvary', emoji: '🧠', c: 'magenta', path: NEURO_PATH, s: ['informatika', 'programovani'], t: ['z8/prirodopis/nervy-smysly', 's3/biologie/nervy-hormony'] },
     { id: 'psani', kind: 'hra', name: 'Psaní', hint: 'jméno, písmena a slova prstem nebo perem', emoji: '✏️', c: subjectMeta('cestina').c, path: PSANI_PATH, s: ['cestina'], g: ['z1', 'z2', 'z3'] },
     { id: 'periodicka-tabulka', kind: 'hra', name: 'Periodická tabulka', hint: 'prvky, značky a hra na slepou tabulku', emoji: '🧪', c: 'green', path: ELEMENTS_PATH, s: ['chemie'] },

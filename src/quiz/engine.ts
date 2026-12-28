@@ -36,7 +36,7 @@ export interface Item {
   id?: string
 }
 
-const shuffle = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1])
+export const shuffle = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1])
 
 /** Builds the question list for a mode from one topic (or all topics of a subject for the test). */
 export function build(mode: ModeId, topics: { key: string; t: Topic }[]): Item[] {

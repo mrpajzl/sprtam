@@ -11,6 +11,8 @@ import { EXAM } from '../src/exam'
 import { isMode, mapById, MAPS_PATH } from '../src/maps'
 import { ELEMENTS_PATH, isMode as isElementsMode, setById } from '../src/chem'
 import { CROSSWORD_PATH, levelById as crosswordLevel } from '../src/crossword'
+import { DIKTAT_PATH, levelById as diktatLevel } from '../src/diktat'
+import { OSA_PATH, setById as osaSet } from '../src/osa'
 import { lessonById as psaniLesson, NAME_MAX as PSANI_NAME_MAX, PSANI_PATH } from '../src/psani'
 import { embed, encoded, file as contentFile, pageHtml, release, startContent } from './content'
 import { render, robots, sitemap } from './pages'
@@ -55,6 +57,9 @@ function isAppRoute(path: string) {
   if (p.length === 3 && `/${p[0]}` === PSANI_PATH) { const l = psaniLesson(p[1]); return !!l && /^[1-9]\d*$/.test(p[2]) && Number(p[2]) <= l.items.length }
   // A crossword of Matematické křížovky: /matematicke-krizovky/do20
   if (p.length === 2 && `/${p[0]}` === CROSSWORD_PATH) return !!crosswordLevel(p[1])
+  // A game of Časová osa or Diktát: /casova-osa/cesko, /diktat/shoda
+  if (p.length === 2 && `/${p[0]}` === OSA_PATH) return !!osaSet(p[1])
+  if (p.length === 2 && `/${p[0]}` === DIKTAT_PATH) return !!diktatLevel(p[1])
   // Practice test and the timed simulation of one part of the entrance exam: /prijimacky/matematika/test, …/simulace
   if (p.length === 3 && p[0] === EXAM.id && (p[2] === 'test' || p[2] === 'simulace')) return page(...p.slice(0, 2))
   // Practice of one epoch of a teaching approach (/waldorf/z1/<epoch>/test) or one area of the entrance exam (/prijimacky/matematika/zlomky/test)
