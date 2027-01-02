@@ -20,7 +20,7 @@ import { SubjectTile } from './Browse'
 import { GradePad, MeChip } from './School'
 import { schoolName, schoolSubjects, useLanguage } from '../school'
 import { Mascot } from '../ui/Mascot'
-import { CommunityRow } from '../ui/Community'
+import { CommunityRow, InstagramRow } from '../ui/Community'
 
 // Domů: the pupil's day and their school. The streak, the one thing to do now (Teď na řadě), plans before a test,
 // the subjects of their year with the games that belong to them (src/games.ts) and pinned topics. Everything else
@@ -62,6 +62,7 @@ export function Home() {
         </section>
       )}
       <CommunityRow class="home-community" />
+      <InstagramRow class="home-community" />
     </div>
   )
 }

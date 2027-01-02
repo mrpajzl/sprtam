@@ -752,10 +752,13 @@ body:has(.tabbar) .toast { bottom: calc(env(safe-area-inset-bottom) + 100px); }
 /* Discord community (src/ui/Community.tsx): Discord's mark on its own blurple key. */
 .discord-key .skey { background: #5865f2; color: #fff; }
 .home-community { margin-top: 24px; }
-.about-key + .home-community { margin-top: 10px; }
+.about-key + .home-community, .home-community + .home-community { margin-top: 10px; }
 .discord-btn { background: #5865f2; color: #fff; box-shadow: 0 4px 0 #3c45a5; }
 .discord-btn:active { box-shadow: 0 1px 0 #3c45a5; }
-.discord-btn svg { width: 22px; height: 22px; }
+.discord-btn svg, .instagram-btn svg { width: 22px; height: 22px; }
+.instagram-key .skey { background: #d62976; color: #fff; }
+.instagram-btn { background: #d62976; color: #fff; box-shadow: 0 4px 0 #9a1a53; }
+.instagram-btn:active { box-shadow: 0 1px 0 #9a1a53; }
 .report-body h2 { font-size: 1.3rem; font-weight: 900; padding-right: 44px; }
 .report-x { position: absolute; top: 12px; right: 10px; }
 .report-what { padding: 10px 12px; border-radius: var(--r-s); background: var(--bg); font-weight: 700; line-height: 1.4; max-height: 7.5em; overflow: auto; }

@@ -3,7 +3,7 @@ import { Bar } from '../ui/Bar'
 import { IArrow } from '../ui/icons'
 import { Inline } from '../ui/Inline'
 import { Mascot } from '../ui/Mascot'
-import { IDiscord } from '../ui/Community'
+import { IDiscord, IInstagram } from '../ui/Community'
 
 // /o-aplikaci – what Šprtám is, how it works and what it does (not) keep about you.
 
@@ -34,6 +34,7 @@ export function About() {
         <ul>{ABOUT.join.items.map((x) => <li key={x}><Inline text={x} /></li>)}</ul>
         <a class="btn block" href={ABOUT.join.form.href} target="_blank" rel="noopener">{ABOUT.join.form.label}</a>
         <a class="btn block discord-btn" style={ABOUT.join.community.style} href={ABOUT.join.community.href} target="_blank" rel="noopener"><IDiscord />{ABOUT.join.community.label}</a>
+        <a class="btn block instagram-btn" style={ABOUT.join.instagram.style} href={ABOUT.join.instagram.href} target="_blank" rel="noopener"><IInstagram />{ABOUT.join.instagram.label}</a>
         <a class="btn ghost block" href={`mailto:${ABOUT.join.email}`}>Napiš na {ABOUT.join.email}</a>
       </section>
     </div>

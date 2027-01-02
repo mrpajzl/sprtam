@@ -11,7 +11,7 @@ import { Bar } from '../ui/Bar'
 import { OborGlyph, SubjectGlyph } from '../ui/glyphs'
 import { OptionIcon, Select, type SelectOption } from '../ui/Select'
 import { IArrow, ICheck, IChevron, IUser } from '../ui/icons'
-import { CommunityRow } from '../ui/Community'
+import { CommunityRow, InstagramRow } from '../ui/Community'
 import { MeKeys } from './Me'
 import { switchProfile, useProfiles } from '../profiles'
 
@@ -162,6 +162,7 @@ function MeSheet({ onClose }: { onClose: () => void }) {
             <span class="txt"><b>Co je Šprtám?</b><small>jak funguje a co o tobě (ne)ví</small></span><IArrow />
           </Link>
           <CommunityRow />
+          <InstagramRow />
         </div>
         <button class="btn block school-done" onClick={close}>Hotovo</button>
       </div>
